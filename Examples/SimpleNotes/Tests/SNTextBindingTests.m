@@ -72,7 +72,9 @@
     [self type:@"!" at:11];
     XCTAssertTrue([_editor.text.string containsString:@"Not shown. "], @"%@", _editor.text.string);
     XCTAssertTrue([_editor.text.string containsString:@"!"], @"%@", _editor.text.string);
-    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (![_storage.string isEqualToString:_editor.text.string] && [until timeIntervalSinceNow] > 0)
+        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
     XCTAssertEqualObjects(_storage.string, _editor.text.string, @"shown again");
 }
 
