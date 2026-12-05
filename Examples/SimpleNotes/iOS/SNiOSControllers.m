@@ -894,7 +894,10 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
     [old removeFromSuperview];
     [NSLayoutConstraint activateConstraints:@[
         [tv.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor], [tv.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [tv.topAnchor constraintEqualToAnchor:safe.topAnchor], [tv.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor] ]];
+        [tv.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        /* Down to the keyboard (its bar over it included) while it is up,
+           else to the safe area: what is typed is never under it. */
+        [tv.bottomAnchor constraintEqualToAnchor:parent.keyboardLayoutGuide.topAnchor] ]];
     _textView = tv;
 }
 

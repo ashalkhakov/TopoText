@@ -476,6 +476,7 @@ static __weak TTUndoStep *SNLastUndoStep;
 
 - (void)unbind {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(reshow) object:nil];
     [self endUndoRecording];
     /* An undo manager keeps its targets unretained. */
     [_undoManager removeAllActionsWithTarget:self];
@@ -563,6 +564,42 @@ static __weak TTUndoStep *SNLastUndoStep;
         if ([lm isKindOfClass:[SNListLayoutManager class]]) ((SNListLayoutManager *)lm).extraLineAttributes = viewAttributes;
 }
 
+/* How many characters of a are not in b, past what they begin and end
+   with alike. */
+static NSUInteger SNCharactersApart(NSString *a, NSString *b) {
+    NSUInteger la = a.length, lb = b.length, head = 0, tail = 0;
+    while (head < la && head < lb && [a characterAtIndex:head] == [b characterAtIndex:head]) head++;
+    while (tail < la - head && tail < lb - head && [a characterAtIndex:la - 1 - tail] == [b characterAtIndex:lb - 1 - tail]) tail++;
+    return la - head - tail;
+}
+
+/* The storage made the text's again, the selection kept where it can be:
+   after the storage's editing ends (it cannot be changed while it
+   processes an edit). */
+- (void)reshowSoon {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(reshow) object:nil];
+    [self performSelector:@selector(reshow) withObject:nil afterDelay:0];
+}
+
+- (void)reshow {
+    id<SNTextViewing> view = _view;
+    if (!view) return;
+    NSRange sel = view.selectedRange;
+    NSMutableAttributedString *shown = [SNViewString(_editor.text) mutableCopy];
+    [self showAttachmentsIn:shown range:NSMakeRange(0, shown.length)];
+    _applying = YES;
+    [_storage setAttributedString:shown];
+    _applying = NO;
+    [self showTagsInRange:NSMakeRange(0, _storage.length)];
+    _dirty = NSMakeRange(NSNotFound, 0);
+    [_afterNewline removeAllIndexes];
+    _endParagraph = nil;
+    _typingStep = nil;
+    NSUInteger len = _storage.length, at = MIN(sel.location, len);
+    view.selectedRange = NSMakeRange(at, MIN(sel.length, len - at));
+    [self selectionDidChange];
+}
+
 /* What the user did to the storage, done to the text. */
 - (void)storageEdited:(NSNotification *)n {
     if (_applying) return;
@@ -571,6 +608,24 @@ static __weak TTUndoStep *SNLastUndoStep;
     NSRange r = _storage.editedRange;
     NSInteger delta = _storage.changeInLength;
     if (r.location == NSNotFound) return;
+    /* The storage was the text before this edit, or it has drifted from it
+       (how is not known yet): then the text's characters are not deleted
+       on the storage's word. What was typed goes in where the storage
+       says, nothing comes out, and the storage is shown the text again. */
+    if ((mask & NSTextStorageEditedCharacters) && (NSInteger)t.length + delta != (NSInteger)_storage.length) {
+        NSLog(@"SimpleNotes: the view had %ld characters, the note %lu: the note shown again",
+              (long)((NSInteger)_storage.length - delta), (unsigned long)t.length);
+        NSString *typed = [_storage.string substringWithRange:r];
+        if (typed.length) {
+            NSRange none = NSMakeRange(MIN(r.location, t.length), 0);
+            [self recordEditOf:NSMakeRange(none.location, typed.length) replacing:none characters:YES];
+            [t insertString:typed atIndex:none.location
+                 attributes:SNTextAttributesOfRun([_storage attributesAtIndex:r.location effectiveRange:NULL], _storage.string, r)];
+        }
+        [self reshowSoon];
+        [_editor textDidChange];
+        return;
+    }
     if (mask & NSTextStorageEditedCharacters) {
         NSRange old = NSMakeRange(r.location, (NSUInteger)((NSInteger)r.length - delta));
         if (NSMaxRange(old) > t.length) old = NSMakeRange(MIN(r.location, t.length), t.length - MIN(r.location, t.length));
@@ -621,8 +676,14 @@ static __weak TTUndoStep *SNLastUndoStep;
         return;
     }
     /* Never apart: when an edit came grouped in a way not followed, the
-       text is made the storage's again. */
-    if (![t.string isEqualToString:_storage.string]) {
+       text is made the storage's again; but only for a little. More than
+       what was edited, and the storage is shown the text instead: the
+       storage is not trusted with deleting what it never showed. */
+    if (![t.string isEqualToString:_storage.string] &&
+        SNCharactersApart(t.string, _storage.string) > r.length + 64) {
+        NSLog(@"SimpleNotes: the view and the note apart by more than an edit: the note shown again");
+        [self reshowSoon];
+    } else if (![t.string isEqualToString:_storage.string]) {
         NSMutableAttributedString *mapped = [[NSMutableAttributedString alloc] initWithString:_storage.string];
         for (NSValue *v in SNAttributeRuns(_storage, NSMakeRange(0, _storage.length))) for (NSValue *p in SNAttachmentParts(_storage.string, v.rangeValue)) {
             NSRange run = p.rangeValue;

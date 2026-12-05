@@ -312,7 +312,10 @@ FOUNDATION_EXPORT NSNotificationName const SNNotesDidChangeNotification;
 - (nullable SNAttachment *)attachmentWithID:(NSString *)attachmentID;
 // The user changed text: written and saved a moment later.
 - (void)textDidChange;
-// What the store has merged in, what was typed written; saved.
+// What the store has merged in, what was typed written; saved. While a
+// sync runs, what was typed goes instead to a draft beside the store (the
+// store's path and "-drafts", a file per note), merged into the note when
+// the sync ends or, the app ended first, when the store next opens.
 - (void)flush;
 // Flushed, and no longer kept up to date.
 - (void)close;

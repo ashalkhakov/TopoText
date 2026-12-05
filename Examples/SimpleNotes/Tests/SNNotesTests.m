@@ -56,13 +56,17 @@
 
 - (void)tearDown {
     for (NSURL *url in _files)
-        for (NSString *suffix in @[ @"", @"-wal", @"-shm" ])
+        for (NSString *suffix in @[ @"", @"-wal", @"-shm", @"-drafts" ])
             [[NSFileManager defaultManager] removeItemAtPath:[url.path stringByAppendingString:suffix] error:NULL];
 }
 
 - (SNNotes *)device {
+    return [self deviceAt:[self temporaryStore]];
+}
+
+- (SNNotes *)deviceAt:(NSURL *)store {
     NSError *error = nil;
-    SNNotes *d = [[SNNotes alloc] initWithStoreURL:[self temporaryStore] modelURL:SNModelURLInBundle([NSBundle bundleForClass:[self class]]) error:&error];
+    SNNotes *d = [[SNNotes alloc] initWithStoreURL:store modelURL:SNModelURLInBundle([NSBundle bundleForClass:[self class]]) error:&error];
     XCTAssertNotNil(d, @"%@", error);
     d.transport = _service;
     d.serviceRoot = [NSURL URLWithString:@"http://notes.test/odata/"];
@@ -466,6 +470,51 @@
     XCTAssertEqual(a.pendingCount, 1u);
     [self sync:a];
     XCTAssertEqual(a.pendingCount, 0u);
+}
+
+/* Typed while a sync runs, then the editor gone unsaved (iOS ends an app
+   in the background as it likes): what was typed is in its draft, and in
+   the note once the sync is done. */
+- (void)testWhatIsTypedWhileASyncRunsIsKept {
+    NSURL *store = [self temporaryStore];
+    SNNotes *a = [self deviceAt:store];
+    SNNote *note = [a addNoteInFolder:nil];
+    [self edit:note on:a with:^(TopoText *t) { [t insertString:@"one" atIndex:0 attributes:nil]; }];
+    NSString *draft = [[store.path stringByAppendingString:@"-drafts"] stringByAppendingPathComponent:[note.id stringByAppendingPathExtension:@"tt"]];
+    [a sync];
+    XCTAssertTrue(a.syncing);
+    @autoreleasepool {
+        SNNoteEditor *e = [a editorForNote:note];
+        [e.text insertString:@" two" atIndex:3 attributes:nil];
+        [e textDidChange];
+        [e flush];
+        XCTAssertTrue([[NSFileManager defaultManager] fileExistsAtPath:draft], @"typed while syncing: in a draft");
+    }
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:30];
+    while (a.syncing && [until timeIntervalSinceNow] > 0)
+        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    XCTAssertFalse(a.syncing);
+    XCTAssertEqualObjects(note.body, @"one two");
+    XCTAssertFalse([[NSFileManager defaultManager] fileExistsAtPath:draft], @"merged: the draft let go");
+}
+
+/* The app ended with a draft unmerged: the next launch merges it. */
+- (void)testADraftLeftIsMergedWhenTheStoreOpens {
+    NSURL *store = [self temporaryStore];
+    SNNotes *a = [self deviceAt:store];
+    SNNote *note = [a addNoteInFolder:nil];
+    [self edit:note on:a with:^(TopoText *t) { [t insertString:@"one" atIndex:0 attributes:nil]; }];
+    NSString *noteID = note.id;
+    NSString *drafts = [store.path stringByAppendingString:@"-drafts"];
+    SNNoteEditor *e = [a editorForNote:note];
+    [e.text insertString:@" two" atIndex:3 attributes:nil];
+    [[NSFileManager defaultManager] createDirectoryAtPath:drafts withIntermediateDirectories:YES attributes:nil error:NULL];
+    XCTAssertTrue([e.text.data writeToFile:[drafts stringByAppendingPathComponent:[noteID stringByAppendingPathExtension:@"tt"]] atomically:YES]);
+    [a close];  /* not told of the typing: nothing of it saved */
+    a = [self deviceAt:store];
+    XCTAssertEqualObjects([a noteWithID:noteID].body, @"one two");
+    XCTAssertEqual([[NSFileManager defaultManager] contentsOfDirectoryAtPath:drafts error:NULL].count, 0u);
+    [a close];
 }
 
 #pragma mark folders in folders

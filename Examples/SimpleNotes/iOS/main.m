@@ -123,7 +123,18 @@
     if (_notes.serviceRoot && !_notes.syncing) [_notes sync];
 }
 
+/* Away (the switcher, a call, locked), in the background, ended: what was
+   typed written now, to the store or, while a sync runs, to its draft
+   (SNNotes.h); iOS can end the app any time after. */
+- (void)applicationWillResignActive:(UIApplication *)application {
+    [_notes saveAll];
+}
+
 - (void)applicationDidEnterBackground:(UIApplication *)application {
+    [_notes saveAll];
+}
+
+- (void)applicationWillTerminate:(UIApplication *)application {
     [_notes saveAll];
 }
 

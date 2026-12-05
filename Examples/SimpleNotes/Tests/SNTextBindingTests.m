@@ -64,6 +64,31 @@
     XCTAssertNotNil([_storage attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL]);
 }
 
+/* The note changed behind the view (how the view could drift is not
+   known): typing in the view leaves what the view never showed in the
+   note, and the view is shown the note again. */
+- (void)testAViewApartFromTheNoteDeletesNothingOfIt {
+    [_editor.text insertString:@"Not shown. " atIndex:0 attributes:nil];
+    [self type:@"!" at:11];
+    XCTAssertTrue([_editor.text.string containsString:@"Not shown. "], @"%@", _editor.text.string);
+    XCTAssertTrue([_editor.text.string containsString:@"!"], @"%@", _editor.text.string);
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:2];
+    while (![_storage.string isEqualToString:_editor.text.string] && [until timeIntervalSinceNow] > 0)
+        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    XCTAssertEqualObjects(_storage.string, _editor.text.string, @"shown again");
+}
+
+/* An edit the binding cannot follow, and the storage far from the text:
+   the text is not made the storage's. */
+- (void)testTheStorageNeverReplacesMuchOfTheText {
+    NSString *more = [@"" stringByPaddingToLength:200 withString:@"x" startingAtIndex:0];
+    [_editor.text insertString:more atIndex:11 attributes:nil];
+    [_storage beginEditing];
+    [_storage replaceCharactersInRange:NSMakeRange(0, 5) withString:@"Howdy"];
+    [_storage endEditing];
+    XCTAssertTrue([_editor.text.string containsString:more]);
+}
+
 - (void)testTypingGoesIntoTheText {
     [self type:@"," at:5];
     [self type:@"!" at:12];
