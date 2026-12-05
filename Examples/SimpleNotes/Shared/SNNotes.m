@@ -152,11 +152,16 @@ NSString *SNDateText(NSDate *date) {
 
 @interface SNNotes () <ODataSyncDelegate>
 - (void)forgetEditor:(SNNoteEditor *)editor;
+- (void)keepDraft:(NSData *)data ofNote:(NSString *)noteID;
+- (void)dropDraftOfNote:(NSString *)noteID;
 @end
 
 @implementation SNNotes {
     NSPersistentStoreCoordinator *_coordinator;
     NSHashTable<SNNoteEditor *> *_editors;
+    /* Where what was typed while it could not be saved waits: a file per
+       note, its text's state, beside the store. */
+    NSString *_drafts;
     BOOL _deletes;   /* the model has Recently Deleted (version 2 on) */
     BOOL _nests;     /* the model has folders in folders (version 3 on) */
     BOOL _attaches;  /* the model has attachments (version 4 on) */
@@ -233,7 +238,10 @@ NSString *SNDateText(NSDate *date) {
     /* The note's text moves as deltas (a merged attribute). */
     SNRegisterMergers(_engine);
     _editors = [NSHashTable weakObjectsHashTable];
+    _drafts = [storeURL.path stringByAppendingString:@"-drafts"];
     _status = @"Not synced yet.";
+    /* What was typed when the app last ended, before it was saved. */
+    [self recoverDrafts];
     /* Written by others on this store (a peer, through the peer server):
        shown as a sync's would be. */
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(storeDidSave:)
@@ -322,6 +330,7 @@ NSString *SNDateText(NSDate *date) {
     _syncingWith = nil;
     for (NSManagedObject *o in _context.registeredObjects.allObjects) [_context refreshObject:o mergeChanges:YES];
     for (SNNoteEditor *e in _editors.allObjects) [e flush];
+    [self recoverDrafts];
     if (_savePending) [self saveNow];
     [self removeExpiredNotes];
     BOOL again = _syncAgain;
@@ -1350,6 +1359,58 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
     [_editors removeObject:editor];
 }
 
+#pragma mark drafts
+
+- (NSString *)draftPathOfNote:(NSString *)noteID {
+    return [_drafts stringByAppendingPathComponent:[noteID stringByAppendingPathExtension:@"tt"]];
+}
+
+- (void)keepDraft:(NSData *)data ofNote:(NSString *)noteID {
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:_drafts withIntermediateDirectories:YES attributes:nil error:&error] ||
+        ![data writeToFile:[self draftPathOfNote:noteID] options:NSDataWritingAtomic error:&error])
+        NSLog(@"SimpleNotes: what was typed in %@ not kept: %@", noteID, error);
+}
+
+- (void)dropDraftOfNote:(NSString *)noteID {
+    [[NSFileManager defaultManager] removeItemAtPath:[self draftPathOfNote:noteID] error:NULL];
+}
+
+/* Each draft merged into its note (a text's state: merging it again
+   changes nothing), saved, then let go. Not while a sync runs: the store
+   is the engine's. */
+- (void)recoverDrafts {
+    if (_syncing) return;
+    NSArray *files = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:_drafts error:NULL];
+    if (!files.count) return;
+    NSMutableArray *merged = [NSMutableArray array];
+    for (NSString *file in files) {
+        if (![file.pathExtension isEqual:@"tt"]) continue;
+        NSString *noteID = file.stringByDeletingPathExtension;
+        NSData *data = [NSData dataWithContentsOfFile:[_drafts stringByAppendingPathComponent:file]];
+        SNNote *note = [self noteWithID:noteID];
+        if (!note || !data) {
+            NSLog(@"SimpleNotes: a draft of %@ kept: %@", noteID, note ? @"not read" : @"no such note");
+            continue;
+        }
+        TopoText *text = note.text;
+        NSError *error = nil;
+        if (![text applyData:data error:&error]) {
+            NSLog(@"SimpleNotes: a draft of %@ kept: %@", noteID, error);
+            continue;
+        }
+        if (![text.data isEqual:note.text.data]) {
+            note.text = text;
+            note.lastEdited = [NSDate date];
+        }
+        [merged addObject:noteID];
+    }
+    if (!merged.count) return;
+    [self saveNow];
+    if (_context.hasChanges) return;  /* not saved: the drafts stay */
+    for (NSString *noteID in merged) [self dropDraftOfNote:noteID];
+}
+
 @end
 
 @implementation SNAttachmentItem
@@ -1375,8 +1436,10 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
 
 @implementation SNNoteEditor {
     __weak SNNotes *_notes;
+    NSString *_noteKey;  /* the note's id: its draft's name */
     NSData *_seen;   /* the stored state last merged in */
     BOOL _dirty;
+    BOOL _drafted;   /* what was typed is in a draft too */
     BOOL _closed;
 }
 
@@ -1384,6 +1447,7 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
     if (!(self = [super init])) return nil;
     _notes = notes;
     _noteID = note.objectID;
+    _noteKey = [note.id copy];
     /* This session's own replica: two editors never write as one. */
     _text = note.text;
     _seen = note.bodyText;
@@ -1439,8 +1503,16 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
     SNNotes *notes = _notes;
     if (_closed || !notes) return;
     /* While a sync runs the store is the engine's: what was typed waits in
-       the text, and is written after, merged with what came. */
-    if (notes.syncing) return;
+       the text, and is written after, merged with what came. Till then it
+       is in a draft, should the app end first (iOS ends one in the
+       background as it likes). */
+    if (notes.syncing) {
+        if (_dirty && _noteKey) {
+            [notes keepDraft:_text.data ofNote:_noteKey];
+            _drafted = YES;
+        }
+        return;
+    }
     SNNote *note = [self note];
     if (!note) {
         [self vanish];
@@ -1458,6 +1530,10 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
     note.lastEdited = [NSDate date];
     _seen = note.bodyText;
     [notes save];
+    if (_drafted) {
+        _drafted = NO;
+        [notes dropDraftOfNote:_noteKey];
+    }
 }
 
 - (void)close {
