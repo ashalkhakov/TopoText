@@ -91,6 +91,11 @@ static NSString *SNTypingSummary(NSMutableArray<NSNumber *> *ms) {
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
     if (sel_isEqual(item.action, @selector(findAndReplace:))) return self.isEditable;
+    /* Paste on for what the note reads itself (an image alone, HTML), which
+       the text view would not. */
+    if (sel_isEqual(item.action, @selector(paste:)) && self.isEditable && [self.delegate conformsToProtocol:@protocol(SNClipping)] &&
+        [SNClipboard mayHaveClip])
+        return YES;
     return [super validateMenuItem:item];
 }
 

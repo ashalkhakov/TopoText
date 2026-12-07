@@ -35,8 +35,13 @@ static NSString * const SNPasteboardTypeGIF = @"com.compuserve.gif";
     }
 }
 
+/* What -readClip reads. GNUstep's text view reads none of PNG, JPEG, GIF
+   or HTML: a browser's Copy Image (an image and its <img>, no text) left
+   its Paste off. */
 + (BOOL)mayHaveClip {
-    return [NSPasteboard generalPasteboard].types.count > 0;
+    NSArray *ours = @[ SNClipPasteboardType, NSPasteboardTypeHTML, NSPasteboardTypeTabularText, NSPasteboardTypeString,
+                       NSPasteboardTypePNG, SNPasteboardTypeJPEG, NSPasteboardTypeTIFF, SNPasteboardTypeGIF ];
+    return [[NSPasteboard generalPasteboard] availableTypeFromArray:ours] != nil;
 }
 
 + (SNClip *)readClip {

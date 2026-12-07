@@ -727,10 +727,17 @@ void SNStartSelfTest(SNNotes *notes, SNWindowController *window, NSURL *root) {
         SNSay([copiedHTML containsString:@"<td>Tue</td><td>Swim</td>"] && [[pb stringForType:NSPasteboardTypeTabularText] isEqual:@"Mon\tGym\nTue\tSwim"] &&
               [[pb stringForType:NSPasteboardTypeString] isEqual:@"Mon\tGym\nTue\tSwim"],
               [NSString stringWithFormat:@"a table copied out: HTML, tab-separated, text (%@)", [pb types]]);
-        [pb declareTypes:@[ NSPasteboardTypePNG ] owner:nil];
+        /* A browser's Copy Image: the image and an <img> of it, no text;
+           Paste on for it (Ctrl-V is the menu's), which GNUstep's text
+           view alone would not have. */
+        [pb declareTypes:@[ NSPasteboardTypePNG, NSPasteboardTypeHTML ] owner:nil];
         [pb setData:SNSelfTestPNG() forType:NSPasteboardTypePNG];
+        [pb setData:[@"<meta charset='utf-8'><img src=\"https://example.com/cat.png\" alt=\"A cat\"/>" dataUsingEncoding:NSUTF8StringEncoding]
+            forType:NSPasteboardTypeHTML];
         tv.selectedRange = NSMakeRange(tv.string.length, 0);
         pastedAt = tv.string.length;
+        NSMenuItem *pasteItem = [[NSMenuItem alloc] initWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+        SNSay([tv validateMenuItem:pasteItem], @"Paste on for a browser's image");
         [tv tryToPerform:@selector(paste:) with:nil];
         NSString *pastedImageID = pastedAt < tv.string.length ? [tv.textStorage attribute:SNAttachmentAttributeName atIndex:pastedAt effectiveRange:NULL] : nil;
         SNAttachment *pastedImage = pastedImageID ? [notes attachmentWithID:pastedImageID] : nil;
