@@ -901,24 +901,13 @@ static NSPredicate *SNAnd(NSPredicate *a, NSPredicate *b) {
 }
 
 - (SNAttachment *)addFileToNote:(SNNote *)note data:(NSData *)data name:(NSString *)name type:(NSString *)type {
-    SNAttachment *a = [self insert:SNAttachmentEntity];
-    a.kind = SNAttachmentKindFile;
-    a.type = type.length ? type : @"application/octet-stream";
-    if (_five) a.name = name;
-    a.data = data;
-    a.note = note;
+    SNAttachment *a = [SNAttachment sn_newFileInNote:note data:data name:name type:type];
     [self save];
     return a;
 }
 
 - (SNAttachment *)addImageToNote:(SNNote *)note data:(NSData *)data type:(NSString *)type width:(double)width height:(double)height {
-    SNAttachment *a = [self insert:SNAttachmentEntity];
-    a.kind = SNAttachmentKindImage;
-    a.type = type;
-    a.data = data;
-    a.width = @(width);
-    a.height = @(height);
-    a.note = note;
+    SNAttachment *a = [SNAttachment sn_newImageInNote:note data:data type:type width:width height:height];
     [self save];
     return a;
 }
@@ -928,11 +917,7 @@ static NSPredicate *SNAnd(NSPredicate *a, NSPredicate *b) {
 }
 
 - (SNAttachment *)addTableToNote:(SNNote *)note table:(TTTable *)table {
-    SNAttachment *a = [self insert:SNAttachmentEntity];
-    a.kind = SNAttachmentKindTable;
-    a.type = SNTableType;
-    a.data = table.data;
-    a.note = note;
+    SNAttachment *a = [SNAttachment sn_newTableInNote:note table:table];
     [self save];
     return a;
 }
@@ -1157,20 +1142,12 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
         [_coordinator removePersistentStore:store error:NULL];
 }
 
-- (id)insert:(NSString *)entity {
-    NSManagedObject *o = [NSEntityDescription insertNewObjectForEntityForName:entity inManagedObjectContext:_context];
-    [o setValue:[NSUUID UUID].UUIDString forKey:@"id"];
-    [o setValue:[NSDate date] forKey:@"created"];
-    return o;
-}
-
 - (SNFolder *)addFolderNamed:(NSString *)name {
     return [self addFolderNamed:name inFolder:nil];
 }
 
 - (SNFolder *)addFolderNamed:(NSString *)name inFolder:(SNFolder *)parent {
-    SNFolder *f = [self insert:SNFolderEntity];
-    f.name = name;
+    SNFolder *f = [SNFolder sn_newNamed:name inContext:_context];
     /* Not in a smart folder: beside it. */
     if ([self isSmartFolder:parent]) parent = [self parentOfFolder:parent];
     if (_nests) f.parent = parent;
@@ -1212,11 +1189,7 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
 }
 
 - (SNNote *)addNoteInFolder:(SNFolder *)folder {
-    SNNote *n = [self insert:SNNoteEntity];
-    n.lastEdited = n.created;
-    n.title = @"New Note";
-    n.body = @"";
-    n.pinned = @NO;
+    SNNote *n = [SNNote sn_newInContext:_context created:nil];
     n.folder = [self isSmartFolder:folder] ? nil : folder;
     [self save];
     return n;

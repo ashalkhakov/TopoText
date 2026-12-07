@@ -48,6 +48,14 @@ FOUNDATION_EXPORT NSManagedObjectModel *_Nullable SNModelAt(NSURL *_Nullable url
 // The one in the main bundle.
 FOUNDATION_EXPORT NSManagedObjectModel *_Nullable SNModel(void);
 
+// A new object of one of the model's entities, as every one begins: an id
+// of its own (a UUID, the key every device and the server know it by) and
+// when it was made. Each class makes its own with it (+[SNNote
+// sn_newInContext:created:] ...).
+@interface NSManagedObject (SNNew)
++ (instancetype)sn_newOfEntity:(NSString *)entity inContext:(NSManagedObjectContext *)context;
+@end
+
 // The first line of a body, trimmed: a note's title ("New Note" for none).
 FOUNDATION_EXPORT NSString *SNTitleOfBody(NSString *body);
 

@@ -11,6 +11,9 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface SNNote : NSManagedObject
+// A new note: empty, titled New Note, not pinned, made and edited then
+// (nil: now), in no folder.
++ (instancetype)sn_newInContext:(NSManagedObjectContext *)context created:(nullable NSDate *)created;
 // The body as a TopoText: a copy of its own, written as a new replica
 // (an editing session's).
 - (TopoText *)text;

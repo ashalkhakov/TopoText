@@ -10,6 +10,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface SNFolder : NSManagedObject
+// A new folder of that name, at the top.
++ (instancetype)sn_newNamed:(NSString *)name inContext:(NSManagedObjectContext *)context;
 @end
 
 NS_ASSUME_NONNULL_END

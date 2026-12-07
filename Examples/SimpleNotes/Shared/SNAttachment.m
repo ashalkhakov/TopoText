@@ -1,4 +1,6 @@
 #import "SNAttachment.h"
+#import "SNModel.h"
+#import "SNNote.h"
 
 NSString * const SNAttachmentKindImage = @"image";
 NSString * const SNAttachmentKindTable = @"table";
@@ -38,6 +40,33 @@ NSString *SNFileDescription(NSString *name, NSUInteger bytes) {
 }
 
 @implementation SNAttachment
+
++ (instancetype)sn_newInNote:(SNNote *)note kind:(NSString *)kind type:(NSString *)type data:(NSData *)data {
+    SNAttachment *a = [self sn_newOfEntity:SNAttachmentEntity inContext:note.managedObjectContext];
+    a.kind = kind;
+    a.type = type;
+    a.data = data;
+    a.note = note;
+    return a;
+}
+
++ (instancetype)sn_newImageInNote:(SNNote *)note data:(NSData *)data type:(NSString *)type width:(double)width height:(double)height {
+    SNAttachment *a = [self sn_newInNote:note kind:SNAttachmentKindImage type:type data:data];
+    a.width = @(width);
+    a.height = @(height);
+    return a;
+}
+
++ (instancetype)sn_newTableInNote:(SNNote *)note table:(TTTable *)table {
+    return [self sn_newInNote:note kind:SNAttachmentKindTable type:SNTableType data:table.data];
+}
+
++ (instancetype)sn_newFileInNote:(SNNote *)note data:(NSData *)data name:(NSString *)name type:(NSString *)type {
+    SNAttachment *a = [self sn_newInNote:note kind:SNAttachmentKindFile type:type.length ? type : @"application/octet-stream" data:data];
+    if ([a.entity.attributesByName objectForKey:@"name"]) [a setValue:name forKey:@"name"];
+    return a;
+}
+
 @end
 
 @implementation TTTable (SNRows)
