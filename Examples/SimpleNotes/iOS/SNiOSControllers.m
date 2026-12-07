@@ -1420,23 +1420,12 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 
 - (BOOL)textView:(id)textView pasteClip:(SNClip *)clip {
     if (textView != _textView || !_binding || !_textView.editable) return NO;
-    NSRange r = _textView.selectedRange;
-    NSUInteger length = [_binding pasteClip:clip inRange:r];
-    _textView.selectedRange = NSMakeRange(r.location + length, 0);
-    [_binding textDidChange];
-    [_binding selectionDidChange];
-    [_grids update];
-    return YES;
+    return [_binding pasteClipAtSelection:clip];
 }
 
 - (NSString *)insertTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns {
     if (!_textView.editable) return nil;
-    NSRange r = _textView.selectedRange;
-    NSString *made = [_binding insertTableWithRows:rows columns:columns inRange:r];
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
-    return made;
+    return [_binding insertTableAtSelectionWithRows:rows columns:columns];
 }
 
 /* Two rows, two columns, as Apple Notes' are, its first cell typed in. */
@@ -1482,13 +1471,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     for (NSURL *url in urls) {
         NSData *data = [NSData dataWithContentsOfURL:url];
-        NSRange r = _textView.selectedRange;
-        if (data && [_binding insertImageData:data inRange:r]) {
-            _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-            [_binding selectionDidChange];
-            [_grids update];
-            continue;
-        }
+        if (data && [_binding insertImageDataAtSelection:data]) continue;
         if (![self insertFileData:data name:url.lastPathComponent])
             SNTell(self, data.length > SNAttachmentMaxFileBytes ? @"Larger than 25 MB" : @"Not read",
                    [NSString stringWithFormat:@"“%@” was not attached.", url.lastPathComponent]);
@@ -1497,12 +1480,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 
 - (BOOL)insertFileData:(NSData *)data name:(NSString *)name {
     if (!data || !_textView.editable) return NO;
-    NSRange r = _textView.selectedRange;
-    if (![_binding insertFileData:data name:name inRange:r]) return NO;
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
-    return YES;
+    return [_binding insertFileDataAtSelection:data name:name];
 }
 
 - (BOOL)previewFileOfAttachment:(NSString *)attachmentID {
@@ -1524,11 +1502,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 }
 
 - (void)insertImageData:(NSData *)data {
-    NSRange r = _textView.selectedRange;
-    if (![_binding insertImageData:data inRange:r]) return;
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
+    [_binding insertImageDataAtSelection:data];
 }
 
 /* On the selection; with none, on the link the insertion point is in. */

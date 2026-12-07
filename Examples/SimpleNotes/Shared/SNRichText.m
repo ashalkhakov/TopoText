@@ -1187,6 +1187,53 @@ static NSArray<NSValue *> *SNRangesIn(NSIndexSet *set) {
     return view.length;
 }
 
+#pragma mark at the selection, as the view's change
+
+/* Asked of the view before (its undo, its delegate: AppKit's), told it
+   after, as typing is; the insertion point after what went in. */
+- (BOOL)willReplaceSelectionWith:(NSString *)string range:(NSRange *)range {
+    id<SNTextViewing> view = _view;
+    if (!view) return NO;
+    *range = view.selectedRange;
+    return SNSystemTextWillChange(view, *range, string);
+}
+
+- (void)didReplaceRange:(NSRange)range length:(NSUInteger)length {
+    id<SNTextViewing> view = _view;
+    SNSystemTextChanged(view);
+    view.selectedRange = NSMakeRange(range.location + length, 0);
+    [self selectionDidChange];
+}
+
+- (BOOL)insertImageDataAtSelection:(NSData *)data {
+    NSRange r;
+    if (![self willReplaceSelectionWith:@"\uFFFC" range:&r] || ![self insertImageData:data inRange:r]) return NO;
+    [self didReplaceRange:r length:1];
+    return YES;
+}
+
+- (BOOL)insertFileDataAtSelection:(NSData *)data name:(NSString *)name {
+    NSRange r;
+    if (![self willReplaceSelectionWith:@"\uFFFC" range:&r] || ![self insertFileData:data name:name inRange:r]) return NO;
+    [self didReplaceRange:r length:1];
+    return YES;
+}
+
+- (NSString *)insertTableAtSelectionWithRows:(NSUInteger)rows columns:(NSUInteger)columns {
+    NSRange r;
+    if (![self willReplaceSelectionWith:@"\uFFFC" range:&r]) return nil;
+    NSString *made = [self insertTableWithRows:rows columns:columns inRange:r];
+    if (made) [self didReplaceRange:r length:1];
+    return made;
+}
+
+- (BOOL)pasteClipAtSelection:(SNClip *)clip {
+    NSRange r;
+    if (![self willReplaceSelectionWith:clip.text.string range:&r]) return NO;
+    [self didReplaceRange:r length:[self pasteClip:clip inRange:r]];
+    return YES;
+}
+
 - (NSString *)attachmentIDAt:(NSUInteger)index {
     return index < _storage.length ? [_storage attribute:SNAttachmentAttributeName atIndex:index effectiveRange:NULL] : nil;
 }

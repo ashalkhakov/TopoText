@@ -177,6 +177,13 @@ FOUNDATION_EXPORT NSAttributedString *SNViewString(TopoText *text);
 // text formatted as it was, or (not formatted: a table, an image from
 // elsewhere) as the text where it goes. How long it is in the text.
 - (NSUInteger)pasteClip:(SNClip *)clip inRange:(NSRange)range;
+// The same in place of the view's selection, as the view's own change (its
+// undo, its delegate told, as typing tells it), the insertion point after
+// it: NO (nil) when the view refused it, or it was not made.
+- (BOOL)insertImageDataAtSelection:(NSData *)data;
+- (BOOL)insertFileDataAtSelection:(NSData *)data name:(NSString *)name;
+- (nullable NSString *)insertTableAtSelectionWithRows:(NSUInteger)rows columns:(NSUInteger)columns;
+- (BOOL)pasteClipAtSelection:(SNClip *)clip;
 // The id of the attachment at a place (nil: none).
 - (nullable NSString *)attachmentIDAt:(NSUInteger)index;
 // A table's room in the text: the size its character keeps, empty, for its

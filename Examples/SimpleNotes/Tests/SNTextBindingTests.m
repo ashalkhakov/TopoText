@@ -84,6 +84,22 @@
     XCTAssertEqualObjects([_notes tableOfAttachment:[_notes attachmentWithID:second]].strings, (@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]));
 }
 
+/* Pasted and inserted at the view's selection: in its place, the
+   insertion point after what went in. */
+- (void)testPastedAndInsertedAtTheSelection {
+    _selection = NSMakeRange(5, 6);
+    SNClip *table = [SNClip clipWithTableRows:@[ @[ @"a", @"b" ] ]];
+    XCTAssertTrue([_binding pasteClipAtSelection:table]);
+    XCTAssertEqualObjects(_editor.text.string, @"Hello￼");
+    XCTAssertEqual(_selection.location, 6u);
+    XCTAssertEqual(_selection.length, 0u);
+    NSString *made = [_binding insertTableAtSelectionWithRows:2 columns:3];
+    XCTAssertNotNil(made);
+    XCTAssertEqualObjects([_binding attachmentIDAt:6], made);
+    XCTAssertEqual(_selection.location, 7u);
+    XCTAssertEqualObjects(_editor.text.string, @"Hello￼￼");
+}
+
 /* Copied, the note's formatting goes along; pasted from elsewhere, an
    image takes the formatting where it goes. */
 - (void)testFormattingCopiedAndPasted {

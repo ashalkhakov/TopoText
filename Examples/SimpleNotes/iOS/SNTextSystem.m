@@ -182,6 +182,10 @@ NSUndoManager *SNSystemUndoManager(id<SNTextViewing> view) {
     return view.undoManager;
 }
 
+BOOL SNSystemTextWillChange(id<SNTextViewing> view, NSRange range, NSString *string) {
+    return YES;
+}
+
 void SNSystemTextChanged(id<SNTextViewing> view) {
     if (![(id)view isKindOfClass:[UITextView class]]) return;
     UITextView *tv = (UITextView *)view;

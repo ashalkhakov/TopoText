@@ -1258,12 +1258,7 @@ static const NSInteger SNMoveFolderToMenuTag = 7002;
 
 - (BOOL)attachFileData:(NSData *)data name:(NSString *)name {
     if (!_binding || !_textView.isEditable || !data) return NO;
-    NSRange r = _textView.selectedRange;
-    if (![_textView shouldChangeTextInRange:r replacementString:@"\uFFFC"]) return NO;
-    if (![_binding insertFileData:data name:name inRange:r]) return NO;
-    [_textView didChangeText];
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    return YES;
+    return [_binding insertFileDataAtSelection:data name:name];
 }
 
 /* A file's card double-clicked: the file opened in its own application. */
@@ -1280,12 +1275,7 @@ static const NSInteger SNMoveFolderToMenuTag = 7002;
 
 - (BOOL)attachImageData:(NSData *)data {
     if (!_binding || !_textView.isEditable) return NO;
-    NSRange r = _textView.selectedRange;
-    if (![_textView shouldChangeTextInRange:r replacementString:@"\uFFFC"]) return NO;
-    if (![_binding insertImageData:data inRange:r]) return NO;
-    [_textView didChangeText];
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    return YES;
+    return [_binding insertImageDataAtSelection:data];
 }
 
 #pragma mark copy and paste
@@ -1296,24 +1286,12 @@ static const NSInteger SNMoveFolderToMenuTag = 7002;
 
 - (BOOL)textView:(id)textView pasteClip:(SNClip *)clip {
     if (textView != _textView || !_binding || !_textView.isEditable) return NO;
-    NSRange r = _textView.selectedRange;
-    if (![_textView shouldChangeTextInRange:r replacementString:clip.text.string]) return NO;
-    NSUInteger length = [_binding pasteClip:clip inRange:r];
-    [_textView didChangeText];
-    _textView.selectedRange = NSMakeRange(r.location + length, 0);
-    [_grids update];
-    return YES;
+    return [_binding pasteClipAtSelection:clip];
 }
 
 - (NSString *)insertTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns {
     if (!_binding || !_textView.isEditable || [self typingInTable]) return nil;
-    NSRange r = _textView.selectedRange;
-    if (![_textView shouldChangeTextInRange:r replacementString:@"\uFFFC"]) return nil;
-    NSString *made = [_binding insertTableWithRows:rows columns:columns inRange:r];
-    if (made) [_textView didChangeText];
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_grids update];
-    return made;
+    return [_binding insertTableAtSelectionWithRows:rows columns:columns];
 }
 
 /* Two rows, two columns, as Apple Notes' are, its first cell typed in. */

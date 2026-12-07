@@ -95,6 +95,9 @@ FOUNDATION_EXPORT SNPoint SNSystemTextOrigin(id<SNTextViewing> view);
 // (AppKit: the text view's own undo is off), its own (UIKit's, which takes
 // only the binding's: SNUndoTextView).
 FOUNDATION_EXPORT NSUndoManager *_Nullable SNSystemUndoManager(id<SNTextViewing> view);
+// A text view's text to change, not by typing (an insertion): may it
+// (AppKit's asks its delegate and begins its undo; UIKit's, YES).
+FOUNDATION_EXPORT BOOL SNSystemTextWillChange(id<SNTextViewing> view, NSRange range, NSString *_Nullable string);
 // A text view's text changed, not by typing (an undo): its delegate told,
 // as typing tells it.
 FOUNDATION_EXPORT void SNSystemTextChanged(id<SNTextViewing> view);
