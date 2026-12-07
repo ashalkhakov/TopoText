@@ -83,6 +83,10 @@
 			isa = PBXBuildFile;
 			fileRef = 681B54CCA712D83A09D56CE3;
 		};
+		18213FE9F2F9EC2C8A32B886 /* SNSync.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2F2C65F0C676424D61537946;
+		};
 		195D638B78FA89D161F97901 /* OTelKit.xcframework in Frameworks */ = {
 			isa = PBXBuildFile;
 			fileRef = 2BA4898D4DC3BDA0E3CAE83B;
@@ -372,6 +376,10 @@
 		7A872943A4DF7167C961B66A /* SNTextSystem.m in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 9830E7D38501D4B632E0C8F2;
+		};
+		7AF3DC230FCCDBDB41320A42 /* SNSync.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2F2C65F0C676424D61537946;
 		};
 		7BDF5720D0BC6A52F94FBADE /* SNClip.m in Sources */ = {
 			isa = PBXBuildFile;
@@ -1053,6 +1061,13 @@
 			sourceTree = "<group>";
 			name = SimpleNotes.entitlements;
 		};
+		2F2C65F0C676424D61537946 /* SNSync.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			path = Shared/SNSync.m;
+			sourceTree = "<group>";
+			name = SNSync.m;
+		};
 		30CC25927FABFCBFF08E1D16 /* SNiOSControllers.h */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.c.h;
@@ -1080,6 +1095,13 @@
 			path = iOS/Share/Info.plist;
 			sourceTree = "<group>";
 			name = Info.plist;
+		};
+		39C20E1EF67966F664E93F37 /* SNSync.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			path = Shared/SNSync.h;
+			sourceTree = "<group>";
+			name = SNSync.h;
 		};
 		3A2C9D1C292C6680E66D6F77 /* main.m */ = {
 			isa = PBXFileReference;
@@ -2094,6 +2116,8 @@
 				4A9856BDDEBD09A136FC953C,
 				A6AD243562BFE2DA0E510338,
 				FC73A466CE6A4BC79D15A841,
+				39C20E1EF67966F664E93F37,
+				2F2C65F0C676424D61537946,
 				DF6E4590561AFD1E2D8B2DA3,
 				97D0F5F29F835BA15429813C,
 				7E6474CC5566165BCB367580,
@@ -2449,6 +2473,7 @@
 				37DFBF31EE8E129D11C4F1E0,
 				025651F2BB52DB27CF566C7C,
 				6333306B7D1ED627E640309C,
+				18213FE9F2F9EC2C8A32B886,
 				E717F2ED317246A1601D506D,
 				099EC221977E4E9C431EA752,
 				86BC567CCDCCAB940C7793DF,
@@ -2514,6 +2539,7 @@
 				D2A1E2BABE67FC85240D71EB,
 				3831F7787A1EC21E9B6A9344,
 				9A875137FA1C56A505E3F568,
+				7AF3DC230FCCDBDB41320A42,
 				42ACC18869EA501737FA02E2,
 				8325B3AFD178A1008D2AB02F,
 				D0EFBF4E8A299CC4F4ED3DBD,

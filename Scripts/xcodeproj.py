@@ -284,7 +284,7 @@ def simplenotes(topotext_ids):
     configs = [file_ref(p, '../../Xcode/Configs/%s.xcconfig' % c, '%s.xcconfig' % c) for c in ('Common', 'Debug', 'Release')]
     F = lambda path: file_ref(p, path, os.path.basename(path))
     shared = {n: F('Shared/' + n) for n in ('SNModel.h', 'SNModel.m', 'SNNote.h', 'SNNote.m', 'SNFolder.h', 'SNFolder.m', 'SNAttachment.h', 'SNAttachment.m', 'SNNotes.h',
-                                           'SNNotes.m', 'SNSmartFilter.h', 'SNSmartFilter.m', 'SNResolver.h', 'SNResolver.m', 'SNRichText.h', 'SNRichText.m', 'SNTextSystem.h', 'SNTableGrid.h',
+                                           'SNNotes.m', 'SNSync.h', 'SNSync.m', 'SNSmartFilter.h', 'SNSmartFilter.m', 'SNResolver.h', 'SNResolver.m', 'SNRichText.h', 'SNRichText.m', 'SNTextSystem.h', 'SNTableGrid.h',
                                            'SNTableGrid+System.h', 'SNTableGrid.m', 'SNThumbnails.h', 'SNThumbnails.m', 'SNShares.h', 'SNShares.m', 'SNMarkdownEscape.h', 'SNMarkdownEscape.m', 'SNSignIn.h', 'SNSignIn.m', 'SNPeers.h', 'SNPeers.m', 'SNLocalAddress.m', 'SNLocalAddress-Windows.m', 'SNCheck.h', 'SNCheck.m',
                                            'SNMigration.h', 'SNMigration.m', 'SNMarkdown.h', 'SNMarkdown.m', 'SNZip.h', 'SNZip.m', 'SNTransfer.h', 'SNTransfer.m', 'SNClip.h', 'SNClip.m', 'SNClipboard.h')}
     model = model_ref(p, 'SimpleNotes.xcdatamodeld')
@@ -328,7 +328,7 @@ def simplenotes(topotext_ids):
 
     def sources_of(d, names):
         return [(d[n], n) for n in names]
-    common = sources_of(shared, ['SNModel.m', 'SNNote.m', 'SNFolder.m', 'SNAttachment.m', 'SNNotes.m', 'SNSmartFilter.m', 'SNResolver.m', 'SNRichText.m', 'SNThumbnails.m', 'SNShares.m', 'SNMarkdownEscape.m', 'SNTableGrid.m', 'SNSignIn.m', 'SNPeers.m', 'SNLocalAddress.m', 'SNMigration.m', 'SNMarkdown.m', 'SNZip.m', 'SNTransfer.m', 'SNClip.m']) + [(model, 'SimpleNotes.xcdatamodeld')]
+    common = sources_of(shared, ['SNModel.m', 'SNNote.m', 'SNFolder.m', 'SNAttachment.m', 'SNNotes.m', 'SNSync.m', 'SNSmartFilter.m', 'SNResolver.m', 'SNRichText.m', 'SNThumbnails.m', 'SNShares.m', 'SNMarkdownEscape.m', 'SNTableGrid.m', 'SNSignIn.m', 'SNPeers.m', 'SNLocalAddress.m', 'SNMigration.m', 'SNMarkdown.m', 'SNZip.m', 'SNTransfer.m', 'SNClip.m']) + [(model, 'SimpleNotes.xcdatamodeld')]
 
     targets = []
     mac_phases = app('SimpleNotes', sources_of(appkit, ['main.m', 'SNAppController.m', 'SNWindowController.m', 'SNTextView.m', 'SNTextSystem.m', 'SNTableGrid+System.m', 'SNClipboard.m', 'SNSmartFolderPanel.m', 'SNSyncPanel.m', 'SNPeersWindow.m', 'SNTransferPanel.m', 'SNGallery.m', 'SNVersionsPanel.m', 'SNMemory-Apple.m', 'SNWatchdog-Apple.m', 'SNUpdater-Apple.m', 'SNSingleCopy-Apple.m', 'SNStoreLock.m', 'SNSecretStore.m', 'SNSelfTest.m'])
