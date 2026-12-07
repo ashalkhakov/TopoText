@@ -1,6 +1,7 @@
 #import "SNiOSControllers.h"
 #import "SNPeersViewController.h"
 #import "SNClip.h"
+#import "SNClipboard.h"
 #import "SNRichText.h"
 #import "SNTextSystem.h"
 #import "SNTableGrid.h"
@@ -860,6 +861,8 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
     SNTableGrids *_grids;
     /* The file Quick Look shows. */
     NSURL *_previewed;
+    /* The attachment held down, its menu open. */
+    NSRange _held;
 }
 
 - (instancetype)initWithNotes:(SNNotes *)notes note:(SNNote *)note {
@@ -1147,6 +1150,25 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 
 - (IBAction)hideKeyboard:(id)sender {
     [self.view endEditing:YES];
+}
+
+/* An attachment held down: UIKit's menu copies a picture of it (a table's
+   too), which pastes as an image, or not at all. Copied the note's way
+   instead: a table as a table, an image with its data, to another note or
+   another application. */
+- (UITextItemMenuConfiguration *)textView:(UITextView *)tv menuConfigurationForTextItem:(UITextItem *)item defaultMenu:(UIMenu *)menu {
+    if (tv != _textView || item.contentType != UITextItemContentTypeTextAttachment)
+        return [UITextItemMenuConfiguration configurationWithMenu:menu];
+    _held = item.range;
+    NSString *kind = [_notes attachmentWithID:[_binding attachmentIDAt:item.range.location]].kind;
+    NSString *title = [kind isEqual:SNAttachmentKindTable] ? @"Copy Table" : @"Copy";
+    UIMenu *ours = [UIMenu menuWithChildren:@[ SNMenuAction(title, [UIImage systemImageNamed:@"doc.on.doc"], @selector(copyHeldAttachment:), self) ]];
+    return [UITextItemMenuConfiguration configurationWithMenu:ours];
+}
+
+- (void)copyHeldAttachment:(id)sender {
+    SNClip *clip = [_binding clipOfRange:_held];
+    if (clip) [SNClipboard writeClip:clip];
 }
 
 /* Typing in lists, as Apple Notes has it (SNTextBinding). */

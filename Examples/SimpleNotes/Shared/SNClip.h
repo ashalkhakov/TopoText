@@ -16,6 +16,8 @@
 #pragma once
 #import <Foundation/Foundation.h>
 
+@class TTTable;
+
 NS_ASSUME_NONNULL_BEGIN
 
 // A pasteboard's contents, as SNClipboard reads them for a clip: each kind
@@ -55,6 +57,8 @@ FOUNDATION_EXPORT NSString * const SNClipPasteboardType;   // @"io.github.ashalk
 
 // What -archive wrote; nil: not that.
 + (nullable instancetype)clipWithArchive:(NSData *)data;
+// One table, its cells' text formatted as it is (a note's table copied).
++ (instancetype)clipWithTable:(TTTable *)table;
 // One table of these rows (each its cells' text); nil: none, or no cells.
 + (nullable instancetype)clipWithTableRows:(NSArray<NSArray<NSString *> *> *)rows;
 // One image, made as a note keeps one (SNImageDataForAttachment); nil:

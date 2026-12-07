@@ -119,6 +119,15 @@ static NSData *SNTestPNG(void) {
     return [[SNClip alloc] initWithText:text parts:@{ @"t": table, @"i": image } formatted:YES];
 }
 
+/* A note's table copied whole (Copy Table): one table, for another note
+   and for other applications. */
+- (void)testATableCopiedWhole {
+    TTTable *table = [TTTable sn_tableWithRows:@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]];
+    SNClip *clip = [SNClip clipWithArchive:[SNClip clipWithTable:table].archive];
+    XCTAssertEqualObjects(clip.onlyTableRows, (@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]));
+    XCTAssertEqualObjects([SNClip tabbedTextOfRows:clip.onlyTableRows], @"a\tb\nc\td");
+}
+
 - (void)testItsArchiveIsItWhole {
     SNClip *clip = [self noteClip];
     SNClip *back = [SNClip clipWithArchive:clip.archive];

@@ -491,6 +491,12 @@ CA
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="SNm-mi-911"/>
+                                        <menuItem title="Copy Table" id="SNm-mi-940">
+                                            <connections>
+                                                <action selector="copyTable:" target="-1" id="SNm-ac-940"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="SNm-mi-941"/>
                                         <menuItem title="Add Row Above" id="SNm-mi-912">
                                             <connections>
                                                 <action selector="addRowAbove:" target="-1" id="SNm-ac-912"/>

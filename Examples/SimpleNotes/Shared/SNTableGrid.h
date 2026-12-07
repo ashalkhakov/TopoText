@@ -71,6 +71,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setString:(NSString *)string atRow:(NSUInteger)row column:(NSUInteger)column;
 
 // The cell typed in's row and column (to the responder chain, from a cell).
+- (IBAction)copyTable:(nullable id)sender;
 - (IBAction)addRowAbove:(nullable id)sender;
 - (IBAction)addRowBelow:(nullable id)sender;
 - (IBAction)addColumnBefore:(nullable id)sender;

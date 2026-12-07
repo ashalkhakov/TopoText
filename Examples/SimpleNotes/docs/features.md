@@ -275,6 +275,10 @@ cross. Within SimpleNotes, everything does.
   through Universal Clipboard), what is copied pastes as it was: its
   formatting, and copies of its images, tables and files as attachments
   of their own.
+- **A table alone**: **Copy Table**, in the table's menu (Format ▸ Table
+  on the Mac, a cell's menu, the table button over the keyboard on iOS).
+  On iOS, holding an image or a table down offers **Copy** (**Copy
+  Table**) too, which copies it the note's way rather than as a picture.
 
 Anything else (rich text from a word processor, say) pastes as the text
 view pastes it. **Paste and Match Style** pastes plain text.

@@ -286,7 +286,10 @@ static NSString *SNEscapeHTML(NSString *s) {
 
 + (instancetype)clipWithTableRows:(NSArray<NSArray<NSString *> *> *)rows {
     TTTable *table = [TTTable sn_tableWithRows:rows];
-    if (!table) return nil;
+    return table ? [self clipWithTable:table] : nil;
+}
+
++ (instancetype)clipWithTable:(TTTable *)table {
     SNClipPart *part = [[SNClipPart alloc] init];
     part.kind = SNAttachmentKindTable;
     part.type = SNTableType;
