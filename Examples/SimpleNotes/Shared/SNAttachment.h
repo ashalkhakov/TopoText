@@ -9,6 +9,7 @@
 
 #pragma once
 #import <CoreData/CoreData.h>
+#import <TopoText/TopoText.h>
 
 @class SNNote;
 
@@ -28,6 +29,12 @@ FOUNDATION_EXPORT NSString *SNTypeOfFileNamed(NSString *name);
 FOUNDATION_EXPORT NSString *SNFileDescription(NSString *name, NSUInteger bytes);
 
 @interface SNAttachment : NSManagedObject
+@end
+
+// A table made from rows of its cells' plain text (an import's, a paste's),
+// as many columns as the longest row; nil: no cells.
+@interface TTTable (SNRows)
++ (nullable instancetype)sn_tableWithRows:(NSArray<NSArray<NSString *> *> *)rows;
 @end
 
 NS_ASSUME_NONNULL_END

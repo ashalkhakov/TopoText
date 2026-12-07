@@ -1,5 +1,6 @@
 #import "SNiOSControllers.h"
 #import "SNPeersViewController.h"
+#import "SNClip.h"
 #import "SNRichText.h"
 #import "SNTextSystem.h"
 #import "SNTableGrid.h"
@@ -1411,6 +1412,23 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 - (IBAction)dashList:(id)sender { [self list:SNListDash]; }
 - (IBAction)numberList:(id)sender { [self list:SNListNumber]; }
 - (IBAction)checklist:(id)sender { [self list:SNListCheck]; }
+#pragma mark copy and paste
+
+- (SNClip *)clipOfSelectionInTextView:(id)textView {
+    return textView == _textView ? [_binding clipOfRange:_textView.selectedRange] : nil;
+}
+
+- (BOOL)textView:(id)textView pasteClip:(SNClip *)clip {
+    if (textView != _textView || !_binding || !_textView.editable) return NO;
+    NSRange r = _textView.selectedRange;
+    NSUInteger length = [_binding pasteClip:clip inRange:r];
+    _textView.selectedRange = NSMakeRange(r.location + length, 0);
+    [_binding textDidChange];
+    [_binding selectionDidChange];
+    [_grids update];
+    return YES;
+}
+
 - (NSString *)insertTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns {
     if (!_textView.editable) return nil;
     NSRange r = _textView.selectedRange;

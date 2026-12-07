@@ -36,6 +36,8 @@ typedef NSSize SNSize;
 #import <TopoText/TopoText.h>
 #import "SNTextSource.h"
 
+@class SNClip;
+
 NS_ASSUME_NONNULL_BEGIN
 
 FOUNDATION_EXPORT NSString * const SNBoldKey;        // @"bold"
@@ -167,6 +169,14 @@ FOUNDATION_EXPORT NSAttributedString *SNViewString(TopoText *text);
 // A table in place of the range (rows x columns, empty), made one of the
 // note's attachments; its id.
 - (nullable NSString *)insertTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns inRange:(NSRange)range;
+// The range's text, its attachments' contents with it (copied, cut): nil
+// when it is empty.
+- (nullable SNClip *)clipOfRange:(NSRange)range;
+// A clip in place of the range (pasted): its attachments made the note's
+// (in a table's cell, which has none, a table's text in its place), its
+// text formatted as it was, or (not formatted: a table, an image from
+// elsewhere) as the text where it goes. How long it is in the text.
+- (NSUInteger)pasteClip:(SNClip *)clip inRange:(NSRange)range;
 // The id of the attachment at a place (nil: none).
 - (nullable NSString *)attachmentIDAt:(NSUInteger)index;
 // A table's room in the text: the size its character keeps, empty, for its

@@ -2,6 +2,7 @@
 #import "SNNotes.h"
 #import "SNModel.h"
 #import "SNTextSystem.h"
+#import "SNClip.h"
 
 NSString * const SNBoldKey = @"bold";
 NSString * const SNItalicKey = @"italic";
@@ -1090,6 +1091,100 @@ static NSArray<NSValue *> *SNRangesIn(NSIndexSet *set) {
     if (!made) return nil;
     [self insertAttachment:made inRange:range];
     return made;
+}
+
+#pragma mark copying and pasting
+
+/* An attachment's contents, apart from the note; nil: not come yet. */
+- (SNClipPart *)clipPartOfAttachment:(NSString *)attachmentID {
+    SNAttachment *a = [self attachmentWithID:attachmentID];
+    if (!a.data || !a.kind) return nil;
+    SNClipPart *part = [[SNClipPart alloc] init];
+    part.kind = a.kind;
+    part.type = a.type;
+    part.data = a.data;
+    if ([a.entity.attributesByName objectForKey:@"name"]) part.name = [a valueForKey:@"name"];
+    part.width = [a.width doubleValue];
+    part.height = [a.height doubleValue];
+    return part;
+}
+
+- (SNClip *)clipOfRange:(NSRange)range {
+    TopoText *t = _editor.text;
+    range = NSIntersectionRange(range, NSMakeRange(0, t.length));
+    if (!range.length) return nil;
+    NSString *string = t.string;
+    NSString *object = [NSString stringWithCharacters:&SNAttachmentCharacter length:1];
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
+    NSMutableDictionary *parts = [NSMutableDictionary dictionary];
+    NSUInteger i = range.location;
+    while (i < NSMaxRange(range)) {
+        NSRange run;
+        NSMutableDictionary *a = [[t attributesAtIndex:i effectiveRange:&run] mutableCopy];
+        run = NSMakeRange(i, MIN(NSMaxRange(run), NSMaxRange(range)) - i);
+        NSString *piece = [string substringWithRange:run];
+        NSString *attachmentID = a[SNAttachmentKey];
+        if ([attachmentID isKindOfClass:[NSString class]] && !parts[attachmentID]) {
+            SNClipPart *part = [self clipPartOfAttachment:attachmentID];
+            if (part) parts[attachmentID] = part;
+        }
+        /* An attachment not here yet: its character left out. */
+        if (!parts[attachmentID]) {
+            [a removeObjectForKey:SNAttachmentKey];
+            piece = [piece stringByReplacingOccurrencesOfString:object withString:@""];
+        }
+        [a removeObjectForKey:SNCollapsedKey];
+        if (piece.length) [text appendAttributedString:[[NSAttributedString alloc] initWithString:piece attributes:a]];
+        i = NSMaxRange(run);
+    }
+    return text.length ? [[SNClip alloc] initWithText:text parts:parts formatted:YES] : nil;
+}
+
+/* A clip's attachment made one of the note's: its id; nil: a cell's text
+   (none), or too large. */
+- (NSString *)attachmentForClipPart:(SNClipPart *)part {
+    id<SNTextSource> e = _editor;
+    if ([part.kind isEqual:SNAttachmentKindTable])
+        return [e respondsToSelector:@selector(addTableData:)] ? [e addTableData:part.data] : nil;
+    if ([part.kind isEqual:SNAttachmentKindImage])
+        return [e respondsToSelector:@selector(addImageData:type:width:height:)] ? [e addImageData:part.data type:part.type ?: @"image/png" width:part.width height:part.height] : nil;
+    if (part.data.length > SNAttachmentMaxFileBytes || ![e respondsToSelector:@selector(addFileData:name:type:)]) return nil;
+    return [e addFileData:part.data name:part.name ?: @"File" type:part.type];
+}
+
+- (NSUInteger)pasteClip:(SNClip *)clip inRange:(NSRange)range {
+    NSMutableDictionary *made = [NSMutableDictionary dictionary];
+    for (NSString *key in clip.parts) {
+        NSString *attachmentID = [self attachmentForClipPart:clip.parts[key]];
+        if (attachmentID) made[key] = attachmentID;
+    }
+    NSDictionary *typing = SNTextAttributes([self typingAttributesAt:range.location]);
+    NSMutableAttributedString *view = [[NSMutableAttributedString alloc] init];
+    NSString *s = clip.text.string;
+    NSUInteger i = 0;
+    while (i < s.length) {
+        NSRange run;
+        NSDictionary *attrs = [clip.text attributesAtIndex:i effectiveRange:&run];
+        NSString *piece = [s substringWithRange:run];
+        NSMutableDictionary *a = [(clip.formatted ? attrs : typing) mutableCopy];
+        [a removeObjectForKey:SNAttachmentKey];
+        NSString *key = attrs[SNAttachmentKey];
+        if ([key isKindOfClass:[NSString class]]) {
+            if (made[key]) {
+                a[SNAttachmentKey] = made[key];
+            } else {
+                /* Not made (a cell's): its text in its place. */
+                SNClip *alone = [[SNClip alloc] initWithText:[[NSAttributedString alloc] initWithString:piece attributes:@{ SNAttachmentKey: key }]
+                                                       parts:clip.parts formatted:NO];
+                piece = alone.plainText;
+            }
+        }
+        if (piece.length) [view appendAttributedString:[[NSAttributedString alloc] initWithString:piece attributes:SNViewAttributes(a)]];
+        i = NSMaxRange(run);
+    }
+    [self showAttachmentsIn:view range:NSMakeRange(0, view.length)];
+    [_storage replaceCharactersInRange:range withAttributedString:view];
+    return view.length;
 }
 
 - (NSString *)attachmentIDAt:(NSUInteger)index {

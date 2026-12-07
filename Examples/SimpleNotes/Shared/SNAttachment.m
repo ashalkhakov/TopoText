@@ -39,3 +39,18 @@ NSString *SNFileDescription(NSString *name, NSUInteger bytes) {
 
 @implementation SNAttachment
 @end
+
+@implementation TTTable (SNRows)
+
++ (instancetype)sn_tableWithRows:(NSArray<NSArray<NSString *> *> *)rows {
+    NSUInteger columns = 0;
+    for (NSArray *row in rows) columns = MAX(columns, row.count);
+    if (!rows.count || !columns) return nil;
+    TTTable *table = [TTTable tableWithRows:rows.count columns:columns replica:0];
+    for (NSUInteger r = 0; r < rows.count; r++)
+        for (NSUInteger c = 0; c < rows[r].count; c++)
+            if (rows[r][c].length) [[table textAtRow:r column:c] insertString:rows[r][c] atIndex:0 attributes:nil];
+    return table;
+}
+
+@end

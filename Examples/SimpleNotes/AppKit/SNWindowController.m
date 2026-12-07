@@ -6,6 +6,7 @@
 #import "SNSmartFolderPanel.h"
 #import "SNTransfer.h"
 #import "SNTransferPanel.h"
+#import "SNClip.h"
 #import <objc/runtime.h>
 
 @implementation SNTextPanel
@@ -1284,6 +1285,23 @@ static const NSInteger SNMoveFolderToMenuTag = 7002;
     if (![_binding insertImageData:data inRange:r]) return NO;
     [_textView didChangeText];
     _textView.selectedRange = NSMakeRange(r.location + 1, 0);
+    return YES;
+}
+
+#pragma mark copy and paste
+
+- (SNClip *)clipOfSelectionInTextView:(id)textView {
+    return textView == _textView ? [_binding clipOfRange:_textView.selectedRange] : nil;
+}
+
+- (BOOL)textView:(id)textView pasteClip:(SNClip *)clip {
+    if (textView != _textView || !_binding || !_textView.isEditable) return NO;
+    NSRange r = _textView.selectedRange;
+    if (![_textView shouldChangeTextInRange:r replacementString:clip.text.string]) return NO;
+    NSUInteger length = [_binding pasteClip:clip inRange:r];
+    [_textView didChangeText];
+    _textView.selectedRange = NSMakeRange(r.location + length, 0);
+    [_grids update];
     return YES;
 }
 

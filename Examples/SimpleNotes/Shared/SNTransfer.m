@@ -797,13 +797,8 @@ static NSArray<NSString *> *SNSubfoldersWithNotes(NSArray<NSString *> *paths, NS
 }
 
 - (NSString *)attachmentForTableRows:(NSArray<NSArray<NSString *> *> *)rows {
-    NSUInteger columns = 0;
-    for (NSArray *row in rows) columns = MAX(columns, row.count);
-    if (!rows.count || !columns) return nil;
-    TTTable *table = [TTTable tableWithRows:rows.count columns:columns replica:0];
-    for (NSUInteger r = 0; r < rows.count; r++)
-        for (NSUInteger c = 0; c < rows[r].count; c++)
-            if (rows[r][c].length) [[table textAtRow:r column:c] insertString:rows[r][c] atIndex:0 attributes:nil];
+    TTTable *table = [TTTable sn_tableWithRows:rows];
+    if (!table) return nil;
     SNTransfer *transfer = _transfer;
     return [transfer attachmentOf:transfer.note kind:SNAttachmentKindTable type:SNTableType data:table.data].id;
 }

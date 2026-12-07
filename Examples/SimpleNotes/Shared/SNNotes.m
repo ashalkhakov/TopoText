@@ -924,10 +924,14 @@ static NSPredicate *SNAnd(NSPredicate *a, NSPredicate *b) {
 }
 
 - (SNAttachment *)addTableToNote:(SNNote *)note rows:(NSUInteger)rows columns:(NSUInteger)columns {
+    return [self addTableToNote:note table:[TTTable tableWithRows:rows columns:columns replica:0]];
+}
+
+- (SNAttachment *)addTableToNote:(SNNote *)note table:(TTTable *)table {
     SNAttachment *a = [self insert:SNAttachmentEntity];
     a.kind = SNAttachmentKindTable;
     a.type = SNTableType;
-    a.data = [TTTable tableWithRows:rows columns:columns replica:0].data;
+    a.data = table.data;
     a.note = note;
     [self save];
     return a;
@@ -1478,6 +1482,14 @@ static NSUInteger SNAttachmentCharacters(NSString *body) {
     SNNote *note = [self note];
     if (!notes || !note) return nil;
     return [notes addTableToNote:note rows:rows columns:columns].id;
+}
+
+- (NSString *)addTableData:(NSData *)data {
+    SNNotes *notes = _notes;
+    SNNote *note = [self note];
+    TTTable *table = [TTTable tableWithData:data replica:0 error:NULL];
+    if (!notes || !note || !table) return nil;
+    return [notes addTableToNote:note table:table].id;
 }
 
 - (SNAttachment *)attachmentWithID:(NSString *)attachmentID {

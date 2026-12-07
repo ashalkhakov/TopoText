@@ -15,6 +15,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // A text view whose undo manager is an SNUndoManager: its own (the note's),
 // or, followsSuperview, the one of the view it is in (a table's cell).
+// Copy, cut and paste a note's way (SNClipboard.h) when its delegate is an
+// SNClipping: tables and images out to other apps, and in from them.
 @interface SNUndoTextView : UITextView
 @property (nonatomic) BOOL followsSuperview;
 @end

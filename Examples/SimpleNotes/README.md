@@ -83,6 +83,7 @@ ever. Folders, tables, smart folders' rules and deletions merge too; see
 - [On Proxmox VE](docs/Proxmox.md): a container from the image, with Keycloak
 - [How SimpleNotes is built](docs/architecture.md): its parts, and how a
   note's rich text is kept
+- [Design](docs/DESIGN.md): its objects' roles and responsibilities
 - [Model versions](docs/model-versions.md): migrations, and adding a version
 - [Developing SimpleNotes](docs/development.md): running from source, the
   checks, releases

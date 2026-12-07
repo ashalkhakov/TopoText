@@ -9,6 +9,7 @@
 #import "SNModel.h"
 #import "SNNotes.h"
 #import "SNTableGrid.h"
+#import "SNClip.h"
 
 /* The test is the text view: its storage, selection and typing. */
 @interface SNTextBindingTests : XCTestCase <SNTextViewing>
@@ -62,6 +63,36 @@
 - (void)testTheStorageStartsAsTheText {
     XCTAssertEqualObjects(_storage.string, @"Hello world");
     XCTAssertNotNil([_storage attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL]);
+}
+
+/* A table pasted from elsewhere is one of the note's; the note's text
+   copied, a table in it, and pasted again, has a table of its own, the
+   same cells. */
+- (void)testATablePastedAndCopiedAndPastedAgain {
+    SNClip *pasted = [SNClip clipWithTableRows:@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]];
+    XCTAssertEqual([_binding pasteClip:pasted inRange:NSMakeRange(5, 0)], 1u);
+    NSString *first = [_binding attachmentIDAt:5];
+    XCTAssertNotNil(first);
+    XCTAssertEqualObjects([_notes tableOfAttachment:[_notes attachmentWithID:first]].strings, (@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]));
+    XCTAssertEqualObjects(_editor.text.string, @"Hello￼ world");
+    SNClip *copied = [SNClip clipWithArchive:[_binding clipOfRange:NSMakeRange(0, _storage.length)].archive];
+    XCTAssertEqual([_binding pasteClip:copied inRange:NSMakeRange(_storage.length, 0)], 12u);
+    XCTAssertEqualObjects(_editor.text.string, @"Hello￼ worldHello￼ world");
+    NSString *second = [_binding attachmentIDAt:17];
+    XCTAssertNotNil(second);
+    XCTAssertNotEqualObjects(second, first, @"a table of its own");
+    XCTAssertEqualObjects([_notes tableOfAttachment:[_notes attachmentWithID:second]].strings, (@[ @[ @"a", @"b" ], @[ @"c", @"d" ] ]));
+}
+
+/* Copied, the note's formatting goes along; pasted from elsewhere, an
+   image takes the formatting where it goes. */
+- (void)testFormattingCopiedAndPasted {
+    [_binding toggle:SNBoldKey inRange:NSMakeRange(0, 5)];
+    SNClip *clip = [_binding clipOfRange:NSMakeRange(0, 5)];
+    XCTAssertEqualObjects([clip.text attribute:SNBoldKey atIndex:0 effectiveRange:NULL], @YES);
+    [_binding pasteClip:clip inRange:NSMakeRange(11, 0)];
+    XCTAssertEqualObjects(_editor.text.string, @"Hello worldHello");
+    XCTAssertEqualObjects([_editor.text attributesAtIndex:12 effectiveRange:NULL][SNBoldKey], @YES);
 }
 
 /* The note changed behind the view (how the view could drift is not

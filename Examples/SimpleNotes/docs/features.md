@@ -244,6 +244,41 @@ a TopoText of its own. So:
 When the same table changed on two devices, the sync merges the two whole
 tables (`SNResolver`).
 
+## Copy and paste
+
+Copying from a note, or pasting into one, takes images and tables along,
+on macOS, on Linux (GNUstep) and on iOS (`SNClip`, `SNClipboard`). On
+Windows, GNUstep's pasteboard carries only plain text to and from other
+applications. There a spreadsheet's cells still paste as a table, and a
+table copied out pastes into one as cells, but images and HTML don't
+cross. Within SimpleNotes, everything does.
+
+- **A table from elsewhere**, pasted, becomes a table in the note. That
+  includes a spreadsheet's cells (LibreOffice Calc, Excel, Numbers, Google
+  Sheets), a table from a web page or another notes app (HTML that is one
+  table and nothing else), and a Markdown table pasted as text. It also
+  includes plain lines of text with the same number of tabs in each.
+- **An image from elsewhere** (an image editor's, a browser's Copy Image, a
+  screenshot) becomes one of the note's images. On GNUstep the PNG that
+  most Linux applications copy is read too, not only TIFF.
+- **Copied out** of a note, the selection goes on the pasteboard in every
+  form other applications read:
+  - HTML: headings, lists, bold and the rest, tables as tables, images
+    inline.
+  - RTF with its images, on macOS and GNUstep.
+  - Plain text, with a table's rows a line each and its cells separated by
+    tabs.
+  - A table alone also goes as a spreadsheet's tab-separated values, so it
+    pastes into cells. An image alone also goes as PNG (and TIFF on
+    macOS and GNUstep).
+- **Within SimpleNotes**, from one note to another (or another device's,
+  through Universal Clipboard), what is copied pastes as it was: its
+  formatting, and copies of its images, tables and files as attachments
+  of their own.
+
+Anything else (rich text from a word processor, say) pastes as the text
+view pastes it. **Paste and Match Style** pastes plain text.
+
 ## Tags
 
 Type `#` and a word in a note, and that word becomes a tag, as in Apple
