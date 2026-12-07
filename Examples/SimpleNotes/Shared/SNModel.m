@@ -28,6 +28,17 @@ NSManagedObjectModel *SNModel(void) {
     return SNModelAt(SNModelURLInBundle([NSBundle mainBundle]));
 }
 
+@implementation NSManagedObject (SNNew)
+
++ (instancetype)sn_newOfEntity:(NSString *)entity inContext:(NSManagedObjectContext *)context {
+    NSManagedObject *o = [NSEntityDescription insertNewObjectForEntityForName:entity inManagedObjectContext:context];
+    [o setValue:[NSUUID UUID].UUIDString forKey:@"id"];
+    [o setValue:[NSDate date] forKey:@"created"];
+    return o;
+}
+
+@end
+
 NSString *SNTitleOfBody(NSString *body) {
     for (NSString *line in [body componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
         NSString *t = SNReadable(line);

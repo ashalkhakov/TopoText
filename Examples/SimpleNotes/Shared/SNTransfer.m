@@ -141,7 +141,6 @@ static NSString *SNResolvePath(NSString *dir, NSString *link) {
 @property (nonatomic, copy) NSString *noteDir;
 @property (nonatomic, strong) SNImportSource *source;
 - (void)skip:(NSString *)what;
-- (SNAttachment *)attachmentOf:(SNNote *)note kind:(NSString *)kind type:(NSString *)type data:(NSData *)data;
 @end
 
 /* A note's attachments, as import makes them (the transfer's note). */
@@ -482,10 +481,7 @@ static NSString *SNResolvePath(NSString *dir, NSString *link) {
 /* A folder made, in parent (nil: the top), and saved at once: kept by its
    (permanent) ID while the context is emptied between batches. */
 - (NSManagedObjectID *)addFolderNamed:(NSString *)name in:(NSManagedObjectID *)parentID {
-    SNFolder *f = [NSEntityDescription insertNewObjectForEntityForName:SNFolderEntity inManagedObjectContext:_context];
-    f.id = [NSUUID UUID].UUIDString;
-    f.created = [NSDate date];
-    f.name = name;
+    SNFolder *f = [SNFolder sn_newNamed:name inContext:_context];
     if (parentID && f.entity.relationshipsByName[@"parent"]) [f setValue:[self folderWithID:parentID] forKey:@"parent"];
     NSError *error = nil;
     if (![_context save:&error]) {
@@ -496,27 +492,10 @@ static NSString *SNResolvePath(NSString *dir, NSString *link) {
 }
 
 - (SNNote *)newNoteIn:(NSManagedObjectID *)folderID date:(NSDate *)date {
-    SNNote *n = [NSEntityDescription insertNewObjectForEntityForName:SNNoteEntity inManagedObjectContext:_context];
-    n.id = [NSUUID UUID].UUIDString;
-    n.created = date ?: [NSDate date];
-    n.lastEdited = n.created;
-    n.title = @"New Note";
-    n.body = @"";
-    n.pinned = @NO;
+    SNNote *n = [SNNote sn_newInContext:_context created:date];
     n.folder = [self folderWithID:folderID];
     [_batch addObject:n];
     return n;
-}
-
-- (SNAttachment *)attachmentOf:(SNNote *)note kind:(NSString *)kind type:(NSString *)type data:(NSData *)data {
-    SNAttachment *a = [NSEntityDescription insertNewObjectForEntityForName:SNAttachmentEntity inManagedObjectContext:_context];
-    a.id = [NSUUID UUID].UUIDString;
-    a.created = [NSDate date];
-    a.kind = kind;
-    a.type = type;
-    a.data = data;
-    a.note = note;
-    return a;
 }
 
 /* A Markdown (or HTML) file's note. */
@@ -785,27 +764,19 @@ static NSArray<NSString *> *SNSubfoldersWithNotes(NSArray<NSString *> *paths, NS
     NSData *picture = SNImageDataForAttachment(data, &type, &w, &h);
     SNAttachment *a;
     if (picture) {
-        a = [transfer attachmentOf:transfer.note kind:SNAttachmentKindImage type:type data:picture];
-        a.width = @(w);
-        a.height = @(h);
+        a = [SNAttachment sn_newImageInNote:transfer.note data:picture type:type width:w height:h];
     } else {
         NSString *name = resolved.lastPathComponent;
-        a = [transfer attachmentOf:transfer.note kind:SNAttachmentKindFile type:SNTypeOfFileNamed(name) data:data];
-        if (a.entity.attributesByName[@"name"]) a.name = name;
+        a = [SNAttachment sn_newFileInNote:transfer.note data:data name:name type:SNTypeOfFileNamed(name)];
     }
     return a.id;
 }
 
 - (NSString *)attachmentForTableRows:(NSArray<NSArray<NSString *> *> *)rows {
-    NSUInteger columns = 0;
-    for (NSArray *row in rows) columns = MAX(columns, row.count);
-    if (!rows.count || !columns) return nil;
-    TTTable *table = [TTTable tableWithRows:rows.count columns:columns replica:0];
-    for (NSUInteger r = 0; r < rows.count; r++)
-        for (NSUInteger c = 0; c < rows[r].count; c++)
-            if (rows[r][c].length) [[table textAtRow:r column:c] insertString:rows[r][c] atIndex:0 attributes:nil];
+    TTTable *table = [TTTable sn_tableWithRows:rows];
+    if (!table) return nil;
     SNTransfer *transfer = _transfer;
-    return [transfer attachmentOf:transfer.note kind:SNAttachmentKindTable type:SNTableType data:table.data].id;
+    return [SNAttachment sn_newTableInNote:transfer.note table:table].id;
 }
 
 @end

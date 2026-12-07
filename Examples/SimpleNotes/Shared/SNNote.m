@@ -4,6 +4,16 @@
 
 @implementation SNNote
 
++ (instancetype)sn_newInContext:(NSManagedObjectContext *)context created:(NSDate *)created {
+    SNNote *n = [self sn_newOfEntity:SNNoteEntity inContext:context];
+    if (created) n.created = created;
+    n.lastEdited = n.created;
+    n.title = @"New Note";
+    n.body = @"";
+    n.pinned = @NO;
+    return n;
+}
+
 - (TopoText *)text {
     return [self tt_textForKey:@"bodyText"];
 }

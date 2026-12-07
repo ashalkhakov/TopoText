@@ -701,6 +701,52 @@ void SNStartSelfTest(SNNotes *notes, SNWindowController *window, NSURL *root) {
         SNWait(30, ^BOOL { return !notes.syncing; });
         [other syncAndWait:NULL];
         SNSay([other notesInFolder:nil matching:@"Groceries"].count == 1, @"recovered here, back there");
+        /* Copy and paste with other applications, through the pasteboard:
+           a spreadsheet's table and an image pasted in, each as one of the
+           note's; copied out again as other applications read them. */
+        [window showAllNotes];
+        [window selectNoteTitled:@"Weekend"];
+        NSPasteboard *pb = [NSPasteboard generalPasteboard];
+        NSArray *week = @[ @[ @"Mon", @"Gym" ], @[ @"Tue", @"Swim" ] ];
+        [pb declareTypes:@[ NSPasteboardTypeHTML, NSPasteboardTypeString ] owner:nil];
+        [pb setData:[@"<table><tr><td>Mon</td><td>Gym</td></tr><tr><td>Tue</td><td>Swim</td></tr></table>" dataUsingEncoding:NSUTF8StringEncoding]
+            forType:NSPasteboardTypeHTML];
+        [pb setString:@"Mon\tGym\nTue\tSwim" forType:NSPasteboardTypeString];
+        [tv.window makeFirstResponder:tv];
+        tv.selectedRange = NSMakeRange(tv.string.length, 0);
+        [tv insertNewline:nil];
+        NSUInteger pastedAt = tv.selectedRange.location;
+        [tv tryToPerform:@selector(paste:) with:nil];
+        NSString *pastedID = pastedAt < tv.string.length ? [tv.textStorage attribute:SNAttachmentAttributeName atIndex:pastedAt effectiveRange:NULL] : nil;
+        SNAttachment *pastedTable = pastedID ? [notes attachmentWithID:pastedID] : nil;
+        SNSay([[notes tableOfAttachment:pastedTable].strings isEqual:week] && [window gridForAttachmentID:pastedID] != nil,
+              [NSString stringWithFormat:@"a table pasted from another application, a table (%@)", [notes tableOfAttachment:pastedTable].strings]);
+        tv.selectedRange = NSMakeRange(pastedAt, 1);
+        [tv tryToPerform:@selector(copy:) with:nil];
+        NSString *copiedHTML = [[NSString alloc] initWithData:[pb dataForType:NSPasteboardTypeHTML] ?: [NSData data] encoding:NSUTF8StringEncoding];
+        SNSay([copiedHTML containsString:@"<td>Tue</td><td>Swim</td>"] && [[pb stringForType:NSPasteboardTypeTabularText] isEqual:@"Mon\tGym\nTue\tSwim"] &&
+              [[pb stringForType:NSPasteboardTypeString] isEqual:@"Mon\tGym\nTue\tSwim"],
+              [NSString stringWithFormat:@"a table copied out: HTML, tab-separated, text (%@)", [pb types]]);
+        /* A browser's Copy Image: the image and an <img> of it, no text;
+           Paste on for it (Ctrl-V is the menu's), which GNUstep's text
+           view alone would not have. */
+        [pb declareTypes:@[ NSPasteboardTypePNG, NSPasteboardTypeHTML ] owner:nil];
+        [pb setData:SNSelfTestPNG() forType:NSPasteboardTypePNG];
+        [pb setData:[@"<meta charset='utf-8'><img src=\"https://example.com/cat.png\" alt=\"A cat\"/>" dataUsingEncoding:NSUTF8StringEncoding]
+            forType:NSPasteboardTypeHTML];
+        tv.selectedRange = NSMakeRange(tv.string.length, 0);
+        pastedAt = tv.string.length;
+        NSMenuItem *pasteItem = [[NSMenuItem alloc] initWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+        SNSay([tv validateMenuItem:pasteItem], @"Paste on for a browser's image");
+        [tv tryToPerform:@selector(paste:) with:nil];
+        NSString *pastedImageID = pastedAt < tv.string.length ? [tv.textStorage attribute:SNAttachmentAttributeName atIndex:pastedAt effectiveRange:NULL] : nil;
+        SNAttachment *pastedImage = pastedImageID ? [notes attachmentWithID:pastedImageID] : nil;
+        SNSay([pastedImage.kind isEqual:SNAttachmentKindImage] && pastedImage.width.doubleValue == 64,
+              [NSString stringWithFormat:@"an image pasted from another application (%@)", pastedImage.type]);
+        tv.selectedRange = NSMakeRange(pastedAt, 1);
+        [tv tryToPerform:@selector(copy:) with:nil];
+        SNSay([pb dataForType:NSPasteboardTypePNG].length > 0 && [pb dataForType:NSPasteboardTypeTIFF].length > 0,
+              [NSString stringWithFormat:@"an image copied out: PNG and TIFF (%@)", [pb types]]);
         for (NSString *suffix in @[ @"", @"-wal", @"-shm" ])
             [[NSFileManager defaultManager] removeItemAtPath:[path stringByAppendingString:suffix] error:NULL];
         SNFinish();

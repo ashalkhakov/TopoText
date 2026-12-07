@@ -29,8 +29,8 @@ MODEL = Shared/SNModel.m Shared/SNNote.m Shared/SNFolder.m Shared/SNAttachment.m
 # The model's files, spaces escaped: Xcode names a version "SimpleNotes 2".
 MODEL_FILES := $(shell find SimpleNotes.xcdatamodeld -type f | sed 's/ /\\ /g')
 # The rich text and tables, and AppKit's part of them (SNTextSystem).
-SHARED = $(MODEL) Shared/SNNotes.m Shared/SNSmartFilter.m Shared/SNResolver.m Shared/SNRichText.m Shared/SNTableGrid.m \
-	Shared/SNMarkdown.m Shared/SNMarkdownEscape.m Shared/SNShares.m Shared/SNZip.m Shared/SNTransfer.m AppKit/SNTextSystem.m AppKit/SNTableGrid+System.m
+SHARED = $(MODEL) Shared/SNNotes.m Shared/SNSync.m Shared/SNSmartFilter.m Shared/SNResolver.m Shared/SNRichText.m Shared/SNTableGrid.m \
+	Shared/SNMarkdown.m Shared/SNMarkdownEscape.m Shared/SNShares.m Shared/SNZip.m Shared/SNTransfer.m Shared/SNClip.m AppKit/SNTextSystem.m AppKit/SNTableGrid+System.m AppKit/SNClipboard.m
 DEVELOPER := $(shell xcode-select -p)
 XCTEST_FRAMEWORKS = $(DEVELOPER)/Platforms/MacOSX.platform/Developer/Library/Frameworks
 XCTEST_LIBS = $(DEVELOPER)/Platforms/MacOSX.platform/Developer/usr/lib
@@ -53,14 +53,14 @@ $(BUILD)/simplenotes-server: Server/SNServer.m Server/SNNotebooks.m Server/SNVer
 	@mkdir -p $(BUILD)
 	$(CC) $(FLAGS) $(INC) Server/SNServer.m Server/SNNotebooks.m Server/SNVersions.m $(MODEL) $(LIBS) -o $@
 
-$(BUILD)/sn-check: Tests/sn-check.m Shared/SNCheck.m $(MODEL) Shared/SNNotes.m Shared/SNSmartFilter.m Shared/SNResolver.m libraries
-	$(CC) $(FLAGS) $(INC) Tests/sn-check.m Shared/SNCheck.m $(MODEL) Shared/SNNotes.m Shared/SNSmartFilter.m Shared/SNResolver.m $(LIBS) -o $@
+$(BUILD)/sn-check: Tests/sn-check.m Shared/SNCheck.m $(MODEL) Shared/SNNotes.m Shared/SNSync.m Shared/SNSmartFilter.m Shared/SNResolver.m libraries
+	$(CC) $(FLAGS) $(INC) Tests/sn-check.m Shared/SNCheck.m $(MODEL) Shared/SNNotes.m Shared/SNSync.m Shared/SNSmartFilter.m Shared/SNResolver.m $(LIBS) -o $@
 
-$(BUILD)/SimpleNotesTests.xctest: Tests/SNNotesTests.m Tests/SNNotesTests+Peers.m Tests/SNTextBindingTests.m Tests/SNMigrationTests.m Tests/SNSignInTests.m Tests/SNTransferTests.m Tests/SNSingleCopyTests.m Server/SNNotebooks.m Server/SNVersions.m Shared/SNSignIn.m Shared/SNPeers.m Shared/SNLocalAddress.m AppKit/SNSecretStore.m AppKit/SNSingleCopy-Apple.m AppKit/SNStoreLock.m $(SHARED) $(BUILD)/SimpleNotes.momd libraries
+$(BUILD)/SimpleNotesTests.xctest: Tests/SNNotesTests.m Tests/SNNotesTests+Peers.m Tests/SNTextBindingTests.m Tests/SNMigrationTests.m Tests/SNSignInTests.m Tests/SNTransferTests.m Tests/SNClipTests.m Tests/SNSingleCopyTests.m Server/SNNotebooks.m Server/SNVersions.m Shared/SNSignIn.m Shared/SNPeers.m Shared/SNLocalAddress.m AppKit/SNSecretStore.m AppKit/SNSingleCopy-Apple.m AppKit/SNStoreLock.m $(SHARED) $(BUILD)/SimpleNotes.momd libraries
 	@mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	rm -rf $@/Contents/Resources/SimpleNotes.momd && cp -R $(BUILD)/SimpleNotes.momd $@/Contents/Resources/
 	printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>SimpleNotesTests</string><key>CFBundleIdentifier</key><string>io.github.ashalkhakov.SimpleNotesTests</string><key>CFBundlePackageType</key><string>BNDL</string></dict></plist>\n' > $@/Contents/Info.plist
-	$(CC) $(FLAGS) $(INC) -bundle Tests/SNNotesTests.m Tests/SNNotesTests+Peers.m Tests/SNTextBindingTests.m Tests/SNMigrationTests.m Tests/SNSignInTests.m Tests/SNTransferTests.m Tests/SNSingleCopyTests.m Server/SNNotebooks.m Server/SNVersions.m Shared/SNSignIn.m Shared/SNPeers.m Shared/SNLocalAddress.m AppKit/SNSecretStore.m AppKit/SNSingleCopy-Apple.m AppKit/SNStoreLock.m $(SHARED) $(LIBS) -framework AppKit -framework Security \
+	$(CC) $(FLAGS) $(INC) -bundle Tests/SNNotesTests.m Tests/SNNotesTests+Peers.m Tests/SNTextBindingTests.m Tests/SNMigrationTests.m Tests/SNSignInTests.m Tests/SNTransferTests.m Tests/SNClipTests.m Tests/SNSingleCopyTests.m Server/SNNotebooks.m Server/SNVersions.m Shared/SNSignIn.m Shared/SNPeers.m Shared/SNLocalAddress.m AppKit/SNSecretStore.m AppKit/SNSingleCopy-Apple.m AppKit/SNStoreLock.m $(SHARED) $(LIBS) -framework AppKit -framework Security \
 	  -F$(XCTEST_FRAMEWORKS) -framework XCTest -Wl,-rpath,$(XCTEST_FRAMEWORKS) -Wl,-rpath,$(XCTEST_LIBS) \
 	  -o $@/Contents/MacOS/SimpleNotesTests
 

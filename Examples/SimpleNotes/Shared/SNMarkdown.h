@@ -55,6 +55,9 @@ FOUNDATION_EXPORT TopoText *SNTextOfMarkdown(NSString *markdown, NSString *_Null
 // table, blockquote, hr) as lines, its inline tags left for import to read.
 FOUNDATION_EXPORT NSString *SNMarkdownOfHTML(NSString *html);
 
+// The rows of a GFM table that is the whole of text (its header row
+// first); nil: text is not one table and nothing else.
+FOUNDATION_EXPORT NSArray<NSArray<NSString *> *> *_Nullable SNMarkdownTableRows(NSString *text);
 // A table's rows as a GFM table (the first row its header).
 FOUNDATION_EXPORT NSString *SNMarkdownOfTableRows(NSArray<NSArray<NSString *> *> *rows);
 

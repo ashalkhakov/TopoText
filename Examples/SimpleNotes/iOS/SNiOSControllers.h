@@ -11,6 +11,7 @@
 #import "SNSmartFolderViewController.h"
 #import "SNSignIn.h"
 #import "SNPeers.h"
+#import "SNClipboard.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -66,7 +67,7 @@ FOUNDATION_EXPORT NSString * const SNServerDefaultsKey;   // @"SNServer"
 // SNEditorViewController.xib: the text view, and the format bar.
 @interface SNEditorViewController : UIViewController <UITextViewDelegate, UIGestureRecognizerDelegate, SNNoteEditorDelegate,
                                                        PHPickerViewControllerDelegate, UIDocumentPickerDelegate,
-                                                       QLPreviewControllerDataSource>
+                                                       QLPreviewControllerDataSource, SNClipping>
 - (instancetype)initWithNotes:(SNNotes *)notes note:(SNNote *)note;
 // An attachment of the note scrolled to once it shows (the attachments
 // browser's).

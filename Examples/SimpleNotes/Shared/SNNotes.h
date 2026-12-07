@@ -116,6 +116,8 @@ FOUNDATION_EXPORT NSNotificationName const SNNotesDidChangeNotification;
 // A table in a note (rows x columns, empty), saved and synced; the note's
 // text then refers to it by its id.
 - (SNAttachment *)addTableToNote:(SNNote *)note rows:(NSUInteger)rows columns:(NSUInteger)columns;
+// A table in a note, as this one is (a pasted table's).
+- (SNAttachment *)addTableToNote:(SNNote *)note table:(TTTable *)table;
 // A file in a note (any but an image: a PDF, a document), its name and
 // type (MIME) kept; saved and synced like a note (model version 5).
 - (SNAttachment *)addFileToNote:(SNNote *)note data:(NSData *)data name:(NSString *)name type:(nullable NSString *)type;
@@ -304,6 +306,8 @@ FOUNDATION_EXPORT NSNotificationName const SNNotesDidChangeNotification;
 @property (nonatomic, readonly, getter=isGone) BOOL gone;
 // A table added to the note (SNNotes' -addTableToNote:...), its id.
 - (NSString *)addTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns;
+// A table as a TTTable's data is (a pasted one's), its id; nil: not one.
+- (nullable NSString *)addTableData:(NSData *)data;
 // An image added to the note (SNNotes' -addImageToNote:...), its id; an
 // attachment's, by id.
 - (NSString *)addImageData:(NSData *)data type:(NSString *)type width:(double)width height:(double)height;

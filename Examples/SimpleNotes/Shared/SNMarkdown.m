@@ -417,6 +417,20 @@ static BOOL SNIsTableRule(NSString *line) {
     return [rule firstMatchInString:line options:0 range:NSMakeRange(0, line.length)] != nil;
 }
 
+NSArray<NSArray<NSString *> *> *SNMarkdownTableRows(NSString *text) {
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    for (NSString *line in [[text stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"] componentsSeparatedByString:@"\n"])
+        if ([line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length) [lines addObject:line];
+    if (lines.count < 2 || !SNIsTableRule(lines[1])) return nil;
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSUInteger l = 0; l < lines.count; l++) {
+        if (l == 1) continue;
+        if (![[lines[l] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] hasPrefix:@"|"]) return nil;
+        [rows addObject:SNCellsOf(lines[l])];
+    }
+    return rows;
+}
+
 /* What the text is built of: paragraphs, each its runs and attributes. */
 @interface SNParagraph : NSObject
 @property (nonatomic, strong) NSMutableArray<SNRun *> *runs;

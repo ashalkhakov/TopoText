@@ -1,5 +1,6 @@
 #import "SNTextView.h"
 #import "SNRichText.h"
+#import "SNClipboard.h"
 #import <objc/runtime.h>
 
 /* SN_TYPING_TIMES set: how long each key takes, told every 40 keys on
@@ -90,7 +91,40 @@ static NSString *SNTypingSummary(NSMutableArray<NSNumber *> *ms) {
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
     if (sel_isEqual(item.action, @selector(findAndReplace:))) return self.isEditable;
+    /* Paste on for what the note reads itself (an image alone, HTML), which
+       the text view would not. */
+    if (sel_isEqual(item.action, @selector(paste:)) && self.isEditable && [self.delegate conformsToProtocol:@protocol(SNClipping)] &&
+        [SNClipboard mayHaveClip])
+        return YES;
     return [super validateMenuItem:item];
+}
+
+#pragma mark copy and paste
+
+/* A note's way (SNClipboard.h), when the delegate copies and pastes so:
+   tables and images out to other applications, and in from them. */
+- (BOOL)copyClip {
+    id delegate = self.delegate;
+    SNClip *clip = [delegate conformsToProtocol:@protocol(SNClipping)] ? [delegate clipOfSelectionInTextView:self] : nil;
+    if (!clip) return NO;
+    [SNClipboard writeClip:clip];
+    return YES;
+}
+
+- (IBAction)copy:(id)sender {
+    if (![self copyClip]) [super copy:sender];
+}
+
+- (IBAction)cut:(id)sender {
+    if (self.isEditable && [self copyClip]) [self delete:sender];
+    else [super cut:sender];
+}
+
+- (IBAction)paste:(id)sender {
+    id delegate = self.delegate;
+    SNClip *clip = self.isEditable && [delegate conformsToProtocol:@protocol(SNClipping)] ? [SNClipboard readClip] : nil;
+    if (clip && [delegate textView:self pasteClip:clip]) return;
+    [super paste:sender];
 }
 
 /* The heading whose chevron is at a point of the view (NSNotFound: none). */

@@ -1,5 +1,7 @@
 #import "SNiOSControllers.h"
 #import "SNPeersViewController.h"
+#import "SNClip.h"
+#import "SNClipboard.h"
 #import "SNRichText.h"
 #import "SNTextSystem.h"
 #import "SNTableGrid.h"
@@ -859,6 +861,8 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
     SNTableGrids *_grids;
     /* The file Quick Look shows. */
     NSURL *_previewed;
+    /* The attachment held down, its menu open. */
+    NSRange _held;
 }
 
 - (instancetype)initWithNotes:(SNNotes *)notes note:(SNNote *)note {
@@ -1148,6 +1152,25 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
     [self.view endEditing:YES];
 }
 
+/* An attachment held down: UIKit's menu copies a picture of it (a table's
+   too), which pastes as an image, or not at all. Copied the note's way
+   instead: a table as a table, an image with its data, to another note or
+   another application. */
+- (UITextItemMenuConfiguration *)textView:(UITextView *)tv menuConfigurationForTextItem:(UITextItem *)item defaultMenu:(UIMenu *)menu {
+    if (tv != _textView || item.contentType != UITextItemContentTypeTextAttachment)
+        return [UITextItemMenuConfiguration configurationWithMenu:menu];
+    _held = item.range;
+    NSString *kind = [_notes attachmentWithID:[_binding attachmentIDAt:item.range.location]].kind;
+    NSString *title = [kind isEqual:SNAttachmentKindTable] ? @"Copy Table" : @"Copy";
+    UIMenu *ours = [UIMenu menuWithChildren:@[ SNMenuAction(title, [UIImage systemImageNamed:@"doc.on.doc"], @selector(copyHeldAttachment:), self) ]];
+    return [UITextItemMenuConfiguration configurationWithMenu:ours];
+}
+
+- (void)copyHeldAttachment:(id)sender {
+    SNClip *clip = [_binding clipOfRange:_held];
+    if (clip) [SNClipboard writeClip:clip];
+}
+
 /* Typing in lists, as Apple Notes has it (SNTextBinding). */
 - (BOOL)textView:(UITextView *)tv shouldChangeTextInRange:(NSRange)range replacementText:(NSString *)text {
     return [_binding shouldChangeTextInRange:range replacementString:text];
@@ -1411,14 +1434,20 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 - (IBAction)dashList:(id)sender { [self list:SNListDash]; }
 - (IBAction)numberList:(id)sender { [self list:SNListNumber]; }
 - (IBAction)checklist:(id)sender { [self list:SNListCheck]; }
+#pragma mark copy and paste
+
+- (SNClip *)clipOfSelectionInTextView:(id)textView {
+    return textView == _textView ? [_binding clipOfRange:_textView.selectedRange] : nil;
+}
+
+- (BOOL)textView:(id)textView pasteClip:(SNClip *)clip {
+    if (textView != _textView || !_binding || !_textView.editable) return NO;
+    return [_binding pasteClipAtSelection:clip];
+}
+
 - (NSString *)insertTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns {
     if (!_textView.editable) return nil;
-    NSRange r = _textView.selectedRange;
-    NSString *made = [_binding insertTableWithRows:rows columns:columns inRange:r];
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
-    return made;
+    return [_binding insertTableAtSelectionWithRows:rows columns:columns];
 }
 
 /* Two rows, two columns, as Apple Notes' are, its first cell typed in. */
@@ -1464,13 +1493,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     for (NSURL *url in urls) {
         NSData *data = [NSData dataWithContentsOfURL:url];
-        NSRange r = _textView.selectedRange;
-        if (data && [_binding insertImageData:data inRange:r]) {
-            _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-            [_binding selectionDidChange];
-            [_grids update];
-            continue;
-        }
+        if (data && [_binding insertImageDataAtSelection:data]) continue;
         if (![self insertFileData:data name:url.lastPathComponent])
             SNTell(self, data.length > SNAttachmentMaxFileBytes ? @"Larger than 25 MB" : @"Not read",
                    [NSString stringWithFormat:@"“%@” was not attached.", url.lastPathComponent]);
@@ -1479,12 +1502,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 
 - (BOOL)insertFileData:(NSData *)data name:(NSString *)name {
     if (!data || !_textView.editable) return NO;
-    NSRange r = _textView.selectedRange;
-    if (![_binding insertFileData:data name:name inRange:r]) return NO;
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
-    return YES;
+    return [_binding insertFileDataAtSelection:data name:name];
 }
 
 - (BOOL)previewFileOfAttachment:(NSString *)attachmentID {
@@ -1506,11 +1524,7 @@ enum { SNAllSection, SNFoldersSection, SNDeletedSection, SNTagsSection };
 }
 
 - (void)insertImageData:(NSData *)data {
-    NSRange r = _textView.selectedRange;
-    if (![_binding insertImageData:data inRange:r]) return;
-    _textView.selectedRange = NSMakeRange(r.location + 1, 0);
-    [_binding selectionDidChange];
-    [_grids update];
+    [_binding insertImageDataAtSelection:data];
 }
 
 /* On the selection; with none, on the link the insertion point is in. */

@@ -18,6 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 @optional
 // What a note has and a cell has not: attachments (images, tables).
 - (NSString *)addTableWithRows:(NSUInteger)rows columns:(NSUInteger)columns;
+// A table as this TTTable's data is (a pasted one's); nil: not a table.
+- (nullable NSString *)addTableData:(NSData *)data;
 - (NSString *)addImageData:(NSData *)data type:(NSString *)type width:(double)width height:(double)height;
 - (NSString *)addFileData:(NSData *)data name:(NSString *)name type:(nullable NSString *)type;
 - (nullable SNAttachment *)attachmentWithID:(NSString *)attachmentID;

@@ -1,5 +1,7 @@
 #import "SNTableGrid+System.h"
 #import "SNNotes.h"
+#import "SNClip.h"
+#import "SNClipboard.h"
 #import <objc/runtime.h>
 
 static const unichar SNTableCharacter = 0xFFFC;
@@ -65,7 +67,8 @@ static SNRect SNGridRect(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
 }
 
 + (NSArray<NSArray *> *)tableActions {
-    return @[ @[ @"Add Row Above", @"addRowAbove:" ], @[ @"Add Row Below", @"addRowBelow:" ],
+    return @[ @[ @"Copy Table", @"copyTable:" ], @[],
+              @[ @"Add Row Above", @"addRowAbove:" ], @[ @"Add Row Below", @"addRowBelow:" ],
               @[ @"Add Column Before", @"addColumnBefore:" ], @[ @"Add Column After", @"addColumnAfter:" ], @[],
               @[ @"Delete Row", @"deleteRow:" ], @[ @"Delete Column", @"deleteColumn:" ] ];
 }
@@ -327,6 +330,12 @@ static SNRect SNGridRect(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
     [self relayout];
 }
 
+/* The whole table, as it is here, for another note (its cells formatted)
+   or another application (HTML, tab-separated values). */
+- (IBAction)copyTable:(id)sender {
+    [SNClipboard writeClip:[SNClip clipWithTable:_table]];
+}
+
 - (IBAction)addRowAbove:(id)sender {
     NSUInteger r, c;
     [self typingRow:&r column:&c];
@@ -379,6 +388,7 @@ static SNRect SNGridRect(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
 
 /* Only while it can be typed in; the last row or column stays. */
 - (BOOL)canDo:(SEL)action {
+    if (sel_isEqual(action, @selector(copyTable:))) return YES;
     if (sel_isEqual(action, @selector(deleteRow:))) return _editable && _table.rowCount > 1;
     if (sel_isEqual(action, @selector(deleteColumn:))) return _editable && _table.columnCount > 1;
     if (sel_isEqual(action, @selector(addRowAbove:)) || sel_isEqual(action, @selector(addRowBelow:)) || sel_isEqual(action, @selector(addColumnBefore:)) ||

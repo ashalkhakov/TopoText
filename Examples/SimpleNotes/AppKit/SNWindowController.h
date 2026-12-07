@@ -10,6 +10,7 @@
 #import "SNTransferPanel.h"
 #import "SNGallery.h"
 #import "SNVersionsPanel.h"
+#import "SNClipboard.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -18,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface SNWindowController : NSWindowController <NSWindowDelegate, NSSplitViewDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSTableViewDataSource,
                                                     NSTableViewDelegate, SNTextViewDelegate, SNNoteEditorDelegate,
                                                     SNTransferPanelDelegate, SNGalleryDelegate, SNAttachmentsWindowDelegate,
-                                                    SNVersionsPanelDelegate>
+                                                    SNVersionsPanelDelegate, SNClipping>
 - (instancetype)initWithNotes:(SNNotes *)notes;
 // The sidebar: All Notes, the folders (folders in folders under them),
 // Recently Deleted, and the tags.

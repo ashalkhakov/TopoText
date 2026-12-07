@@ -9,6 +9,7 @@
 
 #pragma once
 #import <CoreData/CoreData.h>
+#import <TopoText/TopoText.h>
 
 @class SNNote;
 
@@ -28,6 +29,19 @@ FOUNDATION_EXPORT NSString *SNTypeOfFileNamed(NSString *name);
 FOUNDATION_EXPORT NSString *SNFileDescription(NSString *name, NSUInteger bytes);
 
 @interface SNAttachment : NSManagedObject
+// A new attachment of a note's, in its context: an image (its data as
+// SNImageDataForAttachment makes it, its size in pixels); a table, as this
+// one is; a file, its name kept (model version 5 on) and its type (MIME;
+// nil: application/octet-stream).
++ (instancetype)sn_newImageInNote:(SNNote *)note data:(NSData *)data type:(NSString *)type width:(double)width height:(double)height;
++ (instancetype)sn_newTableInNote:(SNNote *)note table:(TTTable *)table;
++ (instancetype)sn_newFileInNote:(SNNote *)note data:(NSData *)data name:(NSString *)name type:(nullable NSString *)type;
+@end
+
+// A table made from rows of its cells' plain text (an import's, a paste's),
+// as many columns as the longest row; nil: no cells.
+@interface TTTable (SNRows)
++ (nullable instancetype)sn_tableWithRows:(NSArray<NSArray<NSString *> *> *)rows;
 @end
 
 NS_ASSUME_NONNULL_END
