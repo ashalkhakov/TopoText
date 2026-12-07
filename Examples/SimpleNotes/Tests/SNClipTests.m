@@ -12,13 +12,15 @@
 @interface SNClipTests : XCTestCase
 @end
 
-/* A 2 x 2 PNG, red. */
+/* A small image (8 x 6), as a PNG, made as libpng and ImageIO both read. */
 static NSData *SNTestPNG(void) {
-    static const unsigned char png[] = {
-        0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,0x00,0x00,0x00,0x02,0x00,0x00,0x00,0x02,
-        0x08,0x02,0x00,0x00,0x00,0xFD,0xD4,0x9A,0x73,0x00,0x00,0x00,0x12,0x49,0x44,0x41,0x54,0x78,0x9C,0x63,0xF8,0xCF,0xC0,0x00,
-        0x44,0x0C,0x30,0x0C,0x00,0x24,0xFE,0x03,0xFD,0x50,0x8F,0x2F,0x97,0x00,0x00,0x00,0x00,0x49,0x45,0x4E,0x44,0xAE,0x42,0x60,0x82 };
-    return [NSData dataWithBytes:png length:sizeof png];
+    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:8 pixelsHigh:6 bitsPerSample:8 samplesPerPixel:4
+                                                                      hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+#ifdef GNUSTEP
+    return [rep representationUsingType:NSPNGFileType properties:@{}];
+#else
+    return [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+#endif
 }
 
 @implementation SNClipTests
@@ -92,7 +94,7 @@ static NSData *SNTestPNG(void) {
 - (void)testAnImageAloneIsAnImage {
     SNClip *image = [SNClip clipFromPasteboardContents:@{ SNClipContentImage: SNTestPNG() }];
     XCTAssertEqualObjects(image.onlyImage.kind, SNAttachmentKindImage);
-    XCTAssertEqual(image.onlyImage.width, 2.0);
+    XCTAssertEqual(image.onlyImage.width, 8.0);
     /* A browser's Copy Image: its address beside it. */
     SNClip *browser = [SNClip clipFromPasteboardContents:@{ SNClipContentImage: SNTestPNG(), SNClipContentString: @"https://example.com/a.png",
                                                             SNClipContentHTML: @"<img src=\"https://example.com/a.png\">" }];
